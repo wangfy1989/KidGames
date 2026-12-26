@@ -12,11 +12,18 @@ function check(name, cond, extra = '') {
   else { failed++; console.error(`✗ ${name} ${extra}`); }
 }
 
-// 1. 关卡覆盖：每年级 6-8 关
-for (const g of [1, 2, 3]) {
-  const n = levelsOfGrade(g).length;
-  check(`年级${g}关卡数 ${n}`, n >= 6 && n <= 8);
-}
+// 1. 关卡覆盖：全册22关，一年级8关（原型顺序）、二/三年级各7关
+check('全册22关', LEVELS.length === 22, String(LEVELS.length));
+check('一年级8关', levelsOfGrade(1).length === 8);
+check('二年级7关', levelsOfGrade(2).length === 7);
+check('三年级7关', levelsOfGrade(3).length === 7);
+check('一年级关卡顺序与原型一致',
+  levelsOfGrade(1).map((l) => l.name).join('、') ===
+  '苹果小屋、图形树洞、凑十桥、小树屋、瀑布跳台、松鼠粮仓、百果园、森林小卖部',
+  levelsOfGrade(1).map((l) => l.name).join('、'));
+check('一年级知识点顺序',
+  levelsOfGrade(1).map((l) => l.knowledge).join('、') ===
+  '0~9的认识和加减法、认识图形、凑十法、认识11~19、20以内进位加法、20以内退位减法、100以内加减法、认识人民币');
 
 // 2. 每关 6 题、题型配比 2选择+2填数+1填符号+1列式，标准答案可通过校验
 for (const level of LEVELS) {

@@ -11,6 +11,26 @@ import {
 
 const app = document.getElementById('app');
 let state = loadState();
+// 旧版关卡 id 迁移（不清空进度/金币/错题/成绩）：
+// g1-compare（数的认识与比大小）→ g1-teen（认识11~19）；g1-word（解决问题）→ g1-add20
+(function migrateLevelIds() {
+  const map = { 'g1-compare': 'g1-teen', 'g1-word': 'g1-add20' };
+  for (const [oldId, newId] of Object.entries(map)) {
+    const old = state.levels?.[oldId];
+    if (old) {
+      const cur = state.levels[newId] || { stars: 0, plays: 0 };
+      state.levels[newId] = {
+        stars: Math.max(cur.stars || 0, old.stars || 0),
+        plays: (cur.plays || 0) + (old.plays || 0),
+      };
+      delete state.levels[oldId];
+    }
+  }
+  (state.mistakes || []).forEach((m) => {
+    if (m.question && map[m.question.levelId]) m.question.levelId = map[m.question.levelId];
+  });
+  state.stars = Object.values(state.levels || {}).reduce((sum, l) => sum + (l.stars || 0), 0);
+})();
 let view = 'home';
 let session = null;      // 闯关/重练会话
 let examSession = null;  // 试卷会话
@@ -195,28 +215,75 @@ function viewHome() {
   </main>`;
 }
 
-// ---------- 闯关地图 ----------
+// ---------- 闯关地图（原型式：场景横幅 + 算算气泡 + 蜿蜒虚线路径 + 编号圆形节点） ----------
+const MAP_THEMES = {
+  1: { cls: 'forest', deco: '🌲🌳🍄🌲', sub: '跟着算算穿过数字森林，一关一关往前走！' },
+  2: { cls: 'town', deco: '🏠🛒🏮🏠', sub: '在小镇集市里边逛边算，乘除法都藏在摊位里。' },
+  3: { cls: 'space', deco: '🪐⭐🚀🌙', sub: '坐上飞船去星球探险，混合运算来护航。' },
+};
+
+function mapPathSvg(points, height) {
+  if (points.length < 2) return '';
+  let d = `M ${points[0].x} ${points[0].y}`;
+  for (let i = 1; i < points.length; i++) {
+    const prev = points[i - 1]; const cur = points[i];
+    const midY = (prev.y + cur.y) / 2;
+    d += ` C ${prev.x} ${midY}, ${cur.x} ${midY}, ${cur.x} ${cur.y}`;
+  }
+  return `<svg class="map-path" viewBox="0 0 100 ${height}" preserveAspectRatio="none" aria-hidden="true">
+    <path d="${d}" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"
+      stroke-dasharray="0.1 9" vector-effect="non-scaling-stroke" opacity="0.95"/>
+    <path d="${d}" fill="none" stroke="rgba(46,125,50,0.35)" stroke-width="2.5" stroke-linecap="round"
+      stroke-dasharray="7 8" vector-effect="non-scaling-stroke"/>
+  </svg>`;
+}
+
 function viewMap() {
   return `${header()}
-  <main class="page">
-    <h1 class="page-title">🗺️ ${py('闯关地图')}</h1>
-    ${GRADES.map((g) => `
-      <section class="grade-block">
-        <h2 style="color:${g.color}">${g.emoji} ${['', '一', '二', '三'][g.grade]}年级 · ${g.world}</h2>
-        <div class="levels">
-          ${levelsOfGrade(g.grade).map((l) => {
-            const prog = state.levels[l.id];
-            const stars = prog?.stars || 0;
-            return `<button class="level-card" data-action="start-level" data-id="${l.id}">
-              <span class="level-icon">${l.icon}</span>
-              <strong>${py(l.name)}</strong>
-              <small>${py(l.knowledge)}</small>
-              <small class="desc">${py(l.desc)} · 6题</small>
-              <span class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>
+  <main class="page map-page">
+    ${GRADES.map((g) => {
+      const levels = levelsOfGrade(g.grade);
+      const theme = MAP_THEMES[g.grade];
+      const currentIdx = levels.findIndex((l) => (state.levels[l.id]?.stars || 0) === 0);
+      const clearedCount = levels.filter((l) => (state.levels[l.id]?.stars || 0) > 0).length;
+      const bubble = currentIdx === -1
+        ? `${g.world}全部通关啦，你太厉害了！`
+        : clearedCount === 0
+          ? `我们从第1关「${levels[0].name}」出发吧！`
+          : `已经通关 ${clearedCount} 关，下一站是「${levels[currentIdx].name}」！`;
+      const spacing = 158;
+      const height = levels.length * spacing + 30;
+      const points = levels.map((l, i) => ({
+        x: i % 2 === 0 ? 27 : 73,
+        y: 62 + i * spacing,
+      }));
+      return `<section class="map-world ${theme.cls}">
+        <div class="map-banner">
+          <div class="map-deco" aria-hidden="true">${theme.deco}</div>
+          <h2>${['', '一', '二', '三'][g.grade]}年级 · ${g.world}</h2>
+          <p>${theme.sub}</p>
+          <div class="fox-bubble"><span class="fox-face" aria-hidden="true">🦊</span>
+            <span class="bubble-text">算算：${esc(bubble)}</span></div>
+        </div>
+        <div class="map-track" style="height:${height}px">
+          ${mapPathSvg(points, height)}
+          ${levels.map((l, i) => {
+            const stars = state.levels[l.id]?.stars || 0;
+            const done = stars > 0;
+            const current = i === currentIdx;
+            return `<button class="map-node ${done ? 'done' : ''} ${current ? 'current' : ''}"
+              style="left:${points[i].x}%;top:${points[i].y - 38}px"
+              data-action="start-level" data-id="${l.id}"
+              aria-label="第${i + 1}关 ${esc(l.name)} ${esc(l.knowledge)}">
+              <span class="node-circle">${done ? '✓' : i + 1}</span>
+              <span class="node-name">${esc(l.name)}</span>
+              <span class="node-knowledge">${esc(l.knowledge)}</span>
+              <span class="node-stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>
             </button>`;
           }).join('')}
         </div>
-      </section>`).join('')}
+      </section>`;
+    }).join('')}
   </main>`;
 }
 

@@ -190,6 +190,7 @@ export const PINYIN = {
   边:'biān',数:'shù',在:'zài',方:'fāng',框:'kuàng',里:'lǐ',填:'tián',
   上:'shàng',合:'hé',适:'shì',数:'shù',运:'yùn',算:'suàn',符:'fú',
   号:'hào',或:'huò',填:'tián',一:'yī',填:'tián',
+  着:'zhe',划:'huà',那:'nà',棒:'bàng',捆:'kǔn',添:'tiān',桥:'qiáo',屋:'wū',
 };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({

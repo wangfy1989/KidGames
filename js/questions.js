@@ -8,14 +8,15 @@ export const GRADES = [
 ];
 
 export const LEVELS = [
-  // 一年级
-  { id: 'g1-add20', grade: 1, topic: 'add20', name: '苹果丰收', knowledge: '20以内进位加法', icon: '🍎', desc: '凑十法' },
+  // 一年级（与原型一致的 8 关顺序；旧 id 尽量保留以兼容已有进度）
+  { id: 'g1-basic', grade: 1, topic: 'basic10', name: '苹果小屋', knowledge: '0~9的认识和加减法', icon: '🍎', desc: '10以内加减法' },
+  { id: 'g1-shapes', grade: 1, topic: 'shapes', name: '图形树洞', knowledge: '认识图形', icon: '🧱', desc: '长方体、正方体、圆柱、球' },
+  { id: 'g1-make10', grade: 1, topic: 'make10', name: '凑十桥', knowledge: '凑十法', icon: '🌉', desc: '凑成10再加' },
+  { id: 'g1-teen', grade: 1, topic: 'teen', name: '小树屋', knowledge: '认识11~19', icon: '🏠', desc: '1个十和几个一' },
+  { id: 'g1-add20', grade: 1, topic: 'add20', name: '瀑布跳台', knowledge: '20以内进位加法', icon: '💦', desc: '凑十法进位' },
   { id: 'g1-sub20', grade: 1, topic: 'sub20', name: '松鼠粮仓', knowledge: '20以内退位减法', icon: '🐿️', desc: '破十法' },
   { id: 'g1-calc100', grade: 1, topic: 'calc100', name: '百果园', knowledge: '100以内加减法', icon: '🍇', desc: '两位数加减' },
-  { id: 'g1-compare', grade: 1, topic: 'compare', name: '比大小山谷', knowledge: '数的认识与比大小', icon: '⛰️', desc: '认识100以内的数' },
-  { id: 'g1-shapes', grade: 1, topic: 'shapes', name: '积木城堡', knowledge: '认识图形', icon: '🧱', desc: '长方体、正方体、圆柱、球' },
-  { id: 'g1-money', grade: 1, topic: 'money', name: '森林小卖部', knowledge: '元、角、分', icon: '🪙', desc: '认识人民币' },
-  { id: 'g1-word', grade: 1, topic: 'word1', name: '小动物派对', knowledge: '解决问题', icon: '🎈', desc: '看图列式' },
+  { id: 'g1-money', grade: 1, topic: 'money', name: '森林小卖部', knowledge: '认识人民币', icon: '🪙', desc: '元、角、分' },
   // 二年级
   { id: 'g2-mul', grade: 2, topic: 'mul', name: '糖果铺子', knowledge: '表内乘法', icon: '🍬', desc: '乘法口诀' },
   { id: 'g2-div', grade: 2, topic: 'div', name: '平均分蛋糕', knowledge: '表内除法', icon: '🍰', desc: '平均分' },
@@ -220,6 +221,25 @@ function arithCore(rng, topic) {
   const name = pick(rng, NAMES);
   const [item, unit] = pick(rng, ITEMS);
   switch (topic) {
+    case 'basic10': {
+      if (rng() < 0.5) {
+        const a = ri(rng, 1, 8); const b = ri(rng, 1, 9 - a);
+        return { a, op: '+', b, result: a + b, visual: { kind: 'dots', a, b: 0 },
+          word: `${name}有${a}${unit}${item}，又买来${b}${unit}，一共有多少${unit}${item}？`,
+          explain: `把两部分合起来数一数：${a}+${b}=${a + b}。`, hint: '从大数接着往后数。' };
+      }
+      const a = ri(rng, 4, 9); const b = ri(rng, 1, a - 1);
+      return { a, op: '-', b, result: a - b, visual: { kind: 'dots', a, b },
+        word: `${name}有${a}${unit}${item}，送给朋友${b}${unit}，还剩多少${unit}？`,
+        explain: `从${a}里面去掉${b}，还剩${a - b}：${a}-${b}=${a - b}。`, hint: '划掉送走的，再数剩下的。' };
+    }
+    case 'make10': {
+      const a = ri(rng, 6, 9); const need = 10 - a; const b = need + ri(rng, 1, 9 - need);
+      return { a, op: '+', b, result: a + b, visual: { kind: 'tenframe-add', a, b },
+        word: `桥这边有${a}${unit}${item}，桥那边有${b}${unit}，一共有多少${unit}${item}？`,
+        explain: `凑十法：${a}和${need}凑成10，把${b}分成${need}和${b - need}，先算${a}+${need}=10，再算10+${b - need}=${a + b}。`,
+        hint: `${a}再添几个就是10？先凑成10。` };
+    }
     case 'add20': {
       const a = ri(rng, 6, 9); const b = ri(rng, 11 - a, 9);
       return { a, op: '+', b, result: a + b, visual: { kind: 'tenframe-add', a, b },
@@ -361,6 +381,41 @@ function specialQuestion(level, type, rng) {
   const topic = level.topic;
   const base = { uid: uid(), grade: level.grade, levelId: level.id, knowledge: level.knowledge };
   const name = pick(rng, NAMES);
+
+  if (topic === 'teen') {
+    const n = ri(rng, 11, 19); const ones = n - 10;
+    if (type === 'choice') {
+      return { ...base, type, visual: { kind: 'sticks', a: n, b: 0 },
+        stem: `${n}是由几个十和几个一组成的？`,
+        options: shuffle(rng, [`1个十和${ones}个一`, `${ones}个十和1个一`,
+          `1个十和${ones + 1}个一`, `2个十和${ones}个一`]),
+        answer: `1个十和${ones}个一`, answerText: `1个十和${ones}个一`,
+        explanation: `${n}的十位上是1，表示1个十；个位上是${ones}，表示${ones}个一。`,
+        hint: '先看十位，再看个位。' };
+    }
+    if (type === 'fillNumber') {
+      const parts = rng() < 0.5
+        ? [{ t: '10 + ' }, { slot: 'number', answer: String(ones) }, { t: ` = ${n}` }]
+        : [{ t: `${n}里面有1个十和` }, { slot: 'number', answer: String(ones) }, { t: '个一。' }];
+      return { ...base, type: 'fill', subtype: 'fillNumber', visual: { kind: 'sticks', a: n, b: 0 },
+        stem: '填一填。', parts, answerText: `10+${ones}=${n}`,
+        explanation: `1捆小棒是10根，再添${ones}根就是${n}。`, hint: '1个十是10。' };
+    }
+    if (type === 'fillSymbol') {
+      let other = ri(rng, 11, 19);
+      if (other === n) other = n === 19 ? 18 : n + 1;
+      const sym = n > other ? '>' : '<';
+      const parts = [{ t: `${n} ` }, { slot: 'symbol', answer: sym }, { t: ` ${other}` }];
+      return { ...base, type: 'fill', subtype: 'fillSymbol', visual: { kind: 'numberline', a: n, b: other },
+        stem: '在方框里填上 >、< 或 =。', parts, answerText: `${n}${sym}${other}`,
+        explanation: `十位都是1，再比个位：${ones}和${other - 10}比，所以${n}${sym}${other}。`,
+        hint: '十位相同，比个位。' };
+    }
+    return fromCore(level, { a: 10, op: '+', b: ones, result: n,
+      visual: { kind: 'sticks', a: n, b: 0 },
+      word: `${name}有1捆小棒（10根），又拿来${ones}根，一共有多少根？`,
+      explain: `1个十加${ones}个一是${n}：10+${ones}=${n}。`, hint: '1捆就是10根。' }, 'equation', rng);
+  }
 
   if (topic === 'compare') {
     const a = ri(rng, 21, 98); let b = ri(rng, 21, 98);
@@ -759,7 +814,7 @@ function specialQuestion(level, type, rng) {
   return fromCore(level, arithCore(rng, 'add20'), type === 'equation' ? 'equation' : type, rng);
 }
 
-const SPECIAL_TOPICS = new Set(['compare', 'shapes', 'money', 'remainder', 'time', 'length', 'angle', 'mixed', 'geo3', 'fraction', 'decimal']);
+const SPECIAL_TOPICS = new Set(['teen', 'compare', 'shapes', 'money', 'remainder', 'time', 'length', 'angle', 'mixed', 'geo3', 'fraction', 'decimal']);
 const TYPE_ROTATION = ['choice', 'fillNumber', 'fillSymbol', 'choice', 'fillNumber', 'equation'];
 
 export function makeQuestion(level, index = 0, rng = makeRng(), forcedType = null) {
@@ -831,7 +886,7 @@ function bonusQuestion(grade, rng) {
     const front = ri(rng, 4, 8); const back = ri(rng, 3, 7);
     const total = front + back - 1;
     return {
-      uid: uid(), grade, levelId: 'g1-word', knowledge: '解决问题', type: 'equation',
+      uid: uid(), grade, levelId: 'g1-add20', knowledge: '解决问题', type: 'equation',
       visual: { kind: 'queue', front, back },
       stem: `小朋友排队，${name}从前往后数排第${front}，从后往前数排第${back}，一共有多少个小朋友？`,
       rows: [[
