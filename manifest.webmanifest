@@ -1,0 +1,20 @@
+{
+  "background_color": "#fff8e1",
+  "description": "苏教版小学1-3年级数学游戏：闯关、错题本、模拟试卷、家长报告。",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "./icons/icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "zh-CN",
+  "name": "KidGames 数学大冒险",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "KidGames",
+  "start_url": "./index.html",
+  "theme_color": "#43a047"
+}
