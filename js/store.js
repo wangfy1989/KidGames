@@ -33,7 +33,7 @@ const defaultState = () => ({
   exams: [],           // { id, title, grade, mode, score, bonusScore, total, correct, useSec, date }
   mastery: {},         // knowledge -> { right, total }
   fixedCount: 0,
-  settings: { pinyin: true, countdown: true },
+  settings: { pinyin: true, countdown: true, sound: true },
 });
 
 export function loadState() {

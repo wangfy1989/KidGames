@@ -39,8 +39,54 @@ let mistakeFilter = { grade: 'all', status: 'pending', type: 'all' };
 let examSetup = { grade: 1, scope: 'all', mode: 'quiz' };
 let toastTimer = null;
 
+const APP_VERSION = 'v6 · 2026-12-27';
 const py = (t) => annotate(t, state.settings.pinyin);
 const save = () => saveState(state);
+
+// ---------- 音效（WebAudio 合成，无外部文件） ----------
+let audioCtx = null;
+function ensureAudio() {
+  if (state.settings.sound === false) return null;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!audioCtx) audioCtx = new AC();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq, delay = 0, dur = 0.18, type = 'sine', vol = 0.16, glideTo = null) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const t0 = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, t0 + dur);
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(t0); osc.stop(t0 + dur + 0.05);
+}
+function playSound(name) {
+  if (state.settings.sound === false) return;
+  if (name === 'correct') {          // 清脆上行叮咚 E6→A6 + 星星闪烁
+    tone(1318.5, 0, 0.22, 'sine', 0.18);
+    tone(1760, 0.11, 0.3, 'sine', 0.18);
+    tone(2637, 0.24, 0.16, 'triangle', 0.07);
+    tone(3520, 0.34, 0.14, 'triangle', 0.05);
+  } else if (name === 'wrong') {     // 温和低音，不吓孩子
+    tone(262, 0, 0.22, 'sine', 0.1, 196);
+  } else if (name === 'click') {
+    tone(740, 0, 0.06, 'triangle', 0.05);
+  } else if (name === 'coin') {
+    tone(1568, 0, 0.1, 'square', 0.045);
+    tone(2093, 0.08, 0.2, 'square', 0.045);
+  } else if (name === 'levelup') {   // 通关小旋律
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.13, 0.26, 'triangle', 0.14));
+    tone(1318.5, 0.56, 0.4, 'sine', 0.14);
+  }
+}
 
 function toast(msg) {
   const el = document.getElementById('toast');
@@ -108,6 +154,7 @@ function header() {
     <div class="top-actions">
       <button class="chip-btn ${state.settings.pinyin ? 'on' : ''}" data-action="toggle-pinyin" title="拼音开关">拼</button>
       <button class="chip-btn ${state.settings.countdown ? 'on' : ''}" data-action="toggle-countdown" title="倒计时开关">⏰</button>
+      <button class="chip-btn ${state.settings.sound !== false ? 'on' : ''}" data-action="toggle-sound" title="音效开关">${state.settings.sound !== false ? '🔊' : '🔇'}</button>
       <button class="chip-btn" data-action="go" data-view="parent">家长</button>
     </div>
   </header>`;
@@ -167,6 +214,7 @@ function promptAndDisplay(q) {
 const TYPE_LABEL = { choice: '选择题', fill: '填空题', equation: '列算式' };
 
 // 答对庆祝：绿色圆形徽章 + SVG 白色 ✔ 一笔画 + 星星/彩带粒子散开（纯装饰，不挡点击）
+// 直接 append 到 body 的 fixed overlay，不依赖整页重渲染，倒计时/反馈重渲染都不会打断它
 function correctCelebration() {
   const colors = ['#ffc93c', '#ff7a45', '#4dabf7', '#58b368', '#ff8fab', '#9775fa'];
   const particles = Array.from({ length: 14 }, (_, i) => {
@@ -177,7 +225,7 @@ function correctCelebration() {
     const shape = i % 3 === 0 ? 'star' : i % 3 === 1 ? 'dot' : 'ribbon';
     return `<span class="celebrate-particle ${shape}" style="--x:${x}px;--y:${y}px;--r:${i * 47}deg;--c:${colors[i % colors.length]};--d:${(i % 4) * 0.045}s"></span>`;
   }).join('');
-  return `<div class="correct-celebration" aria-hidden="true">
+  return `<div class="correct-celebration correct-overlay" aria-hidden="true">
     <div class="celebrate-badge">
       <svg class="check-svg" viewBox="0 0 100 100" focusable="false">
         <path class="check-path" d="M28 53 L44 69 L74 34" fill="none" stroke="#fff"
@@ -188,8 +236,17 @@ function correctCelebration() {
   </div>`;
 }
 
+function showCorrectOverlay() {
+  document.querySelectorAll('.correct-overlay').forEach((el) => el.remove());
+  const holder = document.createElement('div');
+  holder.innerHTML = correctCelebration();
+  const overlay = holder.firstElementChild;
+  document.body.appendChild(overlay);
+  setTimeout(() => overlay.remove(), 1400);
+}
+
 function questionCard(q, parts = {}) {
-  const { answer = '', hint = '', feedback = '', actions = '', coins = null, celebrate = false } = parts;
+  const { answer = '', hint = '', feedback = '', actions = '', coins = null } = parts;
   const { prompt, display, displayLong } = promptAndDisplay(q);
   const visual = renderVisual(q.visual);
   return `<section class="card question-card">
@@ -203,7 +260,6 @@ function questionCard(q, parts = {}) {
     ${hint}
     ${feedback}
     ${actions}
-    ${celebrate ? correctCelebration() : ''}
   </section>`;
 }
 
@@ -274,6 +330,7 @@ function viewHome() {
     <section class="card settings">
       <label><input type="checkbox" data-action-change="toggle-pinyin" ${state.settings.pinyin ? 'checked' : ''}> 拼音标注</label>
       <label><input type="checkbox" data-action-change="toggle-countdown" ${state.settings.countdown ? 'checked' : ''}> 答题倒计时</label>
+      <label><input type="checkbox" data-action-change="toggle-sound" ${state.settings.sound !== false ? 'checked' : ''}> 音效</label>
     </section>
   </main>`;
 }
@@ -448,6 +505,7 @@ function viewPlay() {
       <span class="chip-btn coins" title="金币">💰 ${state.coins}</span>
       <button class="chip-btn ${state.settings.pinyin ? 'on' : ''}" data-action="toggle-pinyin" title="拼音开关">拼</button>
       <button class="chip-btn ${state.settings.countdown ? 'on' : ''}" data-action="toggle-countdown" title="倒计时开关">⏰</button>
+      <button class="chip-btn ${state.settings.sound !== false ? 'on' : ''}" data-action="toggle-sound" title="音效开关">${state.settings.sound !== false ? '🔊' : '🔇'}</button>
       <span class="play-count">第 ${session.idx + 1}/${total} 题</span>
     </div>
     ${foxBubble(bubble, fb ? (fb.ok ? 'happy' : 'shake') : '')}
@@ -457,7 +515,6 @@ function viewPlay() {
     </div>` : ''}
     ${questionCard(q, {
       coins,
-      celebrate: !!fb?.ok,
       answer: answerArea(q, session.values, session.active, session.selected),
       hint: session.showHint ? `<div class="hint-box">💡 ${py(q.hint)}</div>` : '',
       actions: `<div class="actions center">
@@ -493,6 +550,7 @@ function submitAnswer() {
         : res.reason === 'fit' ? '算式算得对，但和题目说的不一样哦。'
         : '答案不对，看看讲解再试一次。',
     };
+    playSound('wrong');
     save(); render();
     return;
   }
@@ -520,6 +578,10 @@ function submitAnswer() {
     }
   }
   session.feedback = { ok: true, message: `+${coins} 金币，连对 ${state.streak} 题！${q.explanation}` };
+  // 动画+音效在同一 handler 内同步触发，不等重渲染
+  showCorrectOverlay();
+  playSound('correct');
+  playSound('coin');
   awardBadges();
   save(); render();
 }
@@ -549,6 +611,8 @@ function nextQuestion() {
   state.levels[session.level.id] = { stars: Math.max(prev.stars, stars), plays: prev.plays + 1 };
   state.stars = Object.values(state.levels).reduce((s, l) => s + l.stars, 0);
   session.result = { stars, firstClear, chest };
+  playSound('levelup');
+  if (chest) playSound('coin');
   awardBadges();
   save();
   view = 'levelResult';
@@ -786,6 +850,7 @@ function submitExam() {
   addCoins(coins);
   examResult = { record, details, coins };
   examSession = null;
+  playSound(score >= 60 ? 'levelup' : 'wrong');
   awardBadges();
   save();
   view = 'examResult';
@@ -907,6 +972,7 @@ function viewParent() {
       <h3>设置</h3>
       <label><input type="checkbox" data-action-change="toggle-pinyin" ${state.settings.pinyin ? 'checked' : ''}> 拼音标注</label>
       <label><input type="checkbox" data-action-change="toggle-countdown" ${state.settings.countdown ? 'checked' : ''}> 答题倒计时</label>
+      <label><input type="checkbox" data-action-change="toggle-sound" ${state.settings.sound !== false ? 'checked' : ''}> 音效</label>
       <button class="btn danger" data-action="reset-data">重置全部学习数据</button>
       <p class="note">模拟试卷为真题型仿真：结构与分值参考公开的苏教版期末达标检测卷与期末测评情境卷，
         题目换数字、换情境生成，不复制整卷原文。数据保存在本机浏览器。</p>
@@ -921,7 +987,7 @@ function render() {
     mistakes: viewMistakes, examSetup: viewExamSetup, examPlay: viewExamPlay,
     examResult: viewExamResult, parent: viewParent,
   };
-  app.innerHTML = (views[view] || viewHome)();
+  app.innerHTML = (views[view] || viewHome)() + `<footer class="app-version">KidGames ${APP_VERSION}</footer>`;
   window.scrollTo(0, 0);
 }
 
@@ -968,6 +1034,8 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
   if (!el) return;
   const action = el.dataset.action;
+  ensureAudio(); // 首次手势解锁 AudioContext
+  if (['key', 'choice', 'slot'].includes(action)) playSound('click');
   switch (action) {
     case 'go': stopTimer(); view = el.dataset.view; render(); break;
     case 'toggle-pinyin':
@@ -976,6 +1044,10 @@ document.addEventListener('click', (e) => {
       state.settings.countdown = !state.settings.countdown; save();
       if (view === 'play' && state.settings.countdown) startTimer(); else stopTimer();
       render(); break;
+    case 'toggle-sound':
+      state.settings.sound = state.settings.sound === false ? true : false; save(); render();
+      if (state.settings.sound) playSound('click');
+      break;
     case 'start-level': startLevel(el.dataset.id); break;
     case 'quit-play': stopTimer(); session = null; view = 'map'; render(); break;
     case 'choice': {
@@ -1045,6 +1117,7 @@ document.addEventListener('change', (e) => {
   switch (el.dataset.actionChange) {
     case 'toggle-pinyin': state.settings.pinyin = el.checked; save(); render(); break;
     case 'toggle-countdown': state.settings.countdown = el.checked; save(); render(); break;
+    case 'toggle-sound': state.settings.sound = el.checked; save(); render(); break;
     case 'filter-grade': mistakeFilter.grade = el.value; render(); break;
     case 'filter-status': mistakeFilter.status = el.value; render(); break;
     case 'filter-type': mistakeFilter.type = el.value; render(); break;
@@ -1062,6 +1135,13 @@ save();
 render();
 
 if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // 新版 SW 接管后自动刷新一次拿新代码；sessionStorage 标记防死循环，首次安装不刷新
+    if (!hadController || sessionStorage.getItem('kidgames-sw-reloaded')) return;
+    sessionStorage.setItem('kidgames-sw-reloaded', '1');
+    window.location.reload();
+  });
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./service-worker.js').catch(() => { /* 离线缓存可选 */ });
   });

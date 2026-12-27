@@ -340,14 +340,18 @@ h1, h2, h3 { line-height: 1.55; margin-top: 0; }
 .explain { color: var(--ink-soft); }
 
 /* ---------- 答对 ✔ 庆祝动画 ---------- */
-.correct-celebration {
-  position: absolute; inset: 0; z-index: 6;
+.correct-celebration, .correct-overlay {
+  position: fixed; inset: 0; z-index: 9999;
   display: flex; align-items: center; justify-content: center;
   pointer-events: none;
-  animation: celebrate-out 0.25s ease-in 0.92s forwards;
+  animation: celebrate-out 0.25s ease-in 1.15s forwards;
+}
+.app-version {
+  text-align: center; color: var(--ink-soft); font-size: 13px;
+  padding: 18px 0 26px; opacity: 0.75;
 }
 .celebrate-badge {
-  width: 138px; height: 138px; border-radius: 50%;
+  width: 160px; height: 160px; border-radius: 50%;
   background: radial-gradient(circle at 32% 28%, #7cc98a, var(--grass) 62%, #3f9250);
   border: 7px solid #fff;
   box-shadow: 0 16px 36px rgba(63, 146, 80, 0.42), 0 0 0 6px rgba(88, 179, 104, 0.22);
@@ -355,6 +359,7 @@ h1, h2, h3 { line-height: 1.55; margin-top: 0; }
   transform: translateY(-4%);
   animation: celebrate-pop 0.58s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
+.correct-overlay .check-svg { width: 102px; height: 102px; }
 .check-svg { width: 88px; height: 88px; overflow: visible; }
 .check-path {
   stroke-dasharray: 64;
@@ -414,8 +419,8 @@ h1, h2, h3 { line-height: 1.55; margin-top: 0; }
 
 /* 减少动态：降级为静态小 ✔（右上角，不遮题目与按钮） */
 @media (prefers-reduced-motion: reduce) {
-  .correct-celebration {
-    inset: auto; top: 14px; right: 14px;
+  .correct-celebration, .correct-overlay {
+    align-items: flex-start; justify-content: flex-end; padding: 14px;
     animation: none; opacity: 1; visibility: visible;
   }
   .correct-celebration .celebrate-badge { width: 72px; height: 72px; border-width: 5px; transform: none; animation: none; }
@@ -426,8 +431,8 @@ h1, h2, h3 { line-height: 1.55; margin-top: 0; }
   .fox-row.shake .fox-face, .fox-row.happy .fox-face { animation: none; }
 }
 @media (max-width: 640px) {
-  .celebrate-badge { width: 118px; height: 118px; }
-  .celebrate-badge .check-svg { width: 76px; height: 76px; }
+  .celebrate-badge { width: 132px; height: 132px; }
+  .celebrate-badge .check-svg { width: 84px; height: 84px; }
 }
 
 .actions { display: flex; gap: 14px; margin-top: 20px; flex-wrap: wrap; align-items: center; }

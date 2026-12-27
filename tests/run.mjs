@@ -237,11 +237,12 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
-  check('✔ 庆祝层存在', app.includes('class="correct-celebration"'));
+  check('✔ 庆祝层存在', app.includes('class="correct-celebration correct-overlay"'));
   check('✔ SVG 路径', app.includes('class="check-path"') && app.includes('d="M28 53 L44 69 L74 34"'));
   check('✔ 粒子生成', app.includes('celebrate-particle') && app.includes('length: 14'));
-  check('闯关/错题重做答对触发', app.includes('celebrate: !!fb?.ok'));
-  check('题目卡按 celebrate 渲染', app.includes('celebrate ? correctCelebration()'));
+  check('答对同步触发 overlay+音效', app.includes('showCorrectOverlay();') && app.includes("playSound('correct')"));
+  check('overlay append 到 body', app.includes('document.body.appendChild(overlay)'));
+  check('overlay 约1.4秒移除', app.includes('setTimeout(() => overlay.remove(), 1400)'));
   check('试卷答题不逐题弹✔',
     app.includes("questionCard(q, { answer: answerArea(q, ans.values || [], ans.active || 0, ans.selected || '') })"));
   check('成绩单保留对勾徽章', app.includes('class="result-check"'));
@@ -253,11 +254,28 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
     ['对勾画完', '@keyframes check-draw'],
     ['粒子散开', '@keyframes celebrate-burst'],
     ['不挡点击', 'pointer-events: none'],
-    ['约1.2秒淡出', 'celebrate-out 0.25s ease-in 0.92s forwards'],
+    ['约1.4秒淡出', 'celebrate-out 0.25s ease-in 1.15s forwards'],
+    ['overlay固定定位最高层', 'position: fixed; inset: 0; z-index: 9999'],
+    ['徽章160px', 'width: 160px; height: 160px'],
     ['减少动态降级', '@media (prefers-reduced-motion: reduce)'],
     ['静态✔完整显示', 'stroke-dashoffset: 0'],
   ]) check(`✔动画 ${name}`, css.includes(needle), needle);
-  check('SW缓存版本 v5', sw.includes("const CACHE = 'kidgames-v5'"));
+  check('SW缓存版本 v6', sw.includes("const CACHE = 'kidgames-v6'"));
+  // 音效与版本
+  for (const [name, needle] of [
+    ['WebAudio合成', 'window.AudioContext || window.webkitAudioContext'],
+    ['suspended resume', "audioCtx.state === 'suspended'"],
+    ['答对E6A6', 'tone(1318.5'] , ['答对第二音', 'tone(1760'],
+    ['答错温和低音', "playSound('wrong')"], ['按键轻响', "playSound('click')"],
+    ['金币声', "playSound('coin')"], ['通关旋律', "playSound('levelup')"],
+    ['音效开关按钮', 'data-action="toggle-sound"'],
+    ['版本号显示', "APP_VERSION = 'v6 · 2026-12-27'"],
+    ['页脚版本号', 'class="app-version"'],
+    ['SW更新自动刷新', 'controllerchange'],
+    ['刷新防死循环', 'kidgames-sw-reloaded'],
+  ]) check(`音效/版本 ${name}`, app.includes(needle), needle);
+  const store = readFileSync(new URL('../js/store.js', import.meta.url), 'utf8');
+  check('音效默认开', store.includes('sound: true'));
 }
 
 console.log(`\n结果：通过 ${passed} 项，失败 ${failed} 项`);
