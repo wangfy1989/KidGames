@@ -7,6 +7,7 @@ import { annotate, esc } from './pinyin.js';
 import { renderVisual } from './visuals.js';
 import {
   BADGES, loadState, saveState, resetState, doCheckin, checkBadges, titleOf,
+  chestStatus, openChest,
 } from './store.js';
 
 const app = document.getElementById('app');
@@ -38,8 +39,9 @@ let examResult = null;
 let mistakeFilter = { grade: 'all', status: 'pending', type: 'all' };
 let examSetup = { grade: 1, scope: 'all', mode: 'quiz' };
 let toastTimer = null;
+let openingChest = null; // 正在开箱动画的年级，防重复点击
 
-const APP_VERSION = 'v7 · 2026-12-27';
+const APP_VERSION = 'v8 · 2026-12-27';
 const py = (t) => annotate(t, state.settings.pinyin);
 const save = () => saveState(state);
 
@@ -82,6 +84,13 @@ function playSound(name) {
   } else if (name === 'coin') {
     tone(1568, 0, 0.1, 'square', 0.045);
     tone(2093, 0.08, 0.2, 'square', 0.045);
+  } else if (name === 'chest') {     // 开箱：低沉吱呀 + 盖子弹开
+    tone(196, 0, 0.35, 'sawtooth', 0.05, 98);
+    tone(523.25, 0.32, 0.18, 'triangle', 0.12);
+    tone(783.99, 0.44, 0.24, 'triangle', 0.12);
+  } else if (name === 'diamond') {   // 钻石叮当声
+    [2093, 2637, 3136, 4186].forEach((f, i) => tone(f, i * 0.09, 0.22, 'triangle', 0.1));
+    tone(5274, 0.4, 0.3, 'sine', 0.06);
   } else if (name === 'levelup') {   // 通关小旋律
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.13, 0.26, 'triangle', 0.14));
     tone(1318.5, 0.56, 0.4, 'sine', 0.14);
@@ -143,11 +152,42 @@ function addMistake(q, user) {
 }
 
 // ---------- 通用组件 ----------
+// 吉祥物小白兔「算算」：长耳朵粉内耳、圆脸、腮红、门牙，SVG 手绘可爱风
+function bunnySvg(cls = '') {
+  return `<svg class="bunny-svg ${cls}" viewBox="0 0 120 124" aria-hidden="true" focusable="false">
+    <g class="bunny-ear ear-l">
+      <ellipse cx="41" cy="30" rx="11.5" ry="29" transform="rotate(-9 41 30)" fill="#ffffff" stroke="#ecd3dc" stroke-width="2.5"/>
+      <ellipse cx="41" cy="33" rx="5.5" ry="19" transform="rotate(-9 41 33)" fill="#ffb7c9"/>
+    </g>
+    <g class="bunny-ear ear-r">
+      <ellipse cx="79" cy="30" rx="11.5" ry="29" transform="rotate(9 79 30)" fill="#ffffff" stroke="#ecd3dc" stroke-width="2.5"/>
+      <ellipse cx="79" cy="33" rx="5.5" ry="19" transform="rotate(9 79 33)" fill="#ffb7c9"/>
+    </g>
+    <ellipse cx="60" cy="82" rx="35" ry="31" fill="#ffffff" stroke="#ecd3dc" stroke-width="2.5"/>
+    <ellipse cx="35" cy="92" rx="7.5" ry="4.8" fill="#ffc2d1" opacity="0.95"/>
+    <ellipse cx="85" cy="92" rx="7.5" ry="4.8" fill="#ffc2d1" opacity="0.95"/>
+    <circle cx="48" cy="78" r="4.2" fill="#3a2e39"/>
+    <circle cx="72" cy="78" r="4.2" fill="#3a2e39"/>
+    <circle cx="49.5" cy="76.5" r="1.4" fill="#ffffff"/>
+    <circle cx="73.5" cy="76.5" r="1.4" fill="#ffffff"/>
+    <ellipse cx="60" cy="87" rx="4.2" ry="3.1" fill="#ff8fab"/>
+    <path d="M60 90 Q60 95 54 95 M60 90 Q60 95 66 95" stroke="#c97b92" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <rect x="54" y="95" width="12" height="9.5" rx="2.5" fill="#ffffff" stroke="#e5cdd6" stroke-width="1.8"/>
+    <line x1="60" y1="95" x2="60" y2="104.5" stroke="#e5cdd6" stroke-width="1.8"/>
+    <g class="bunny-bow">
+      <path d="M88 52 L102 44 L102 60 Z" fill="#ff8fab"/>
+      <path d="M88 52 L74 44 L74 60 Z" fill="#ffa4bc"/>
+      <circle cx="88" cy="52" r="4.6" fill="#ff6b93"/>
+    </g>
+  </svg>`;
+}
+
 function header() {
   return `<header class="topbar">
-    <button class="logo" data-action="go" data-view="home">🦊 KidGames</button>
+    <button class="logo" data-action="go" data-view="home">${bunnySvg('logo-bunny')} KidGames</button>
     <div class="stats">
       <span title="金币">💰 ${state.coins}</span>
+      <span title="钻石">💎 ${state.diamonds || 0}</span>
       <span title="星星">⭐ ${state.stars}</span>
       <span title="连对">🔥 ${state.streak}</span>
     </div>
@@ -296,19 +336,109 @@ function questionCard(q, parts = {}) {
     <p class="q-prompt ${prompt.length > 26 ? 'long' : ''}">${py(prompt)}</p>
     ${visual ? `<div class="visual-wrap">${visual}</div>` : ''}
     ${display ? `<div class="q-display ${displayLong ? 'long' : ''}">${esc(display)}</div>` : ''}
-    ${answer}
+    <div class="answer-area">${answer}</div>
     ${hint}
     ${feedback}
     ${actions}
   </section>`;
 }
 
-// 小狐狸算算气泡（鼓励 / 讲解）
-function foxBubble(html, mood = '') {
-  return `<div class="fox-row ${mood}">
-    <span class="fox-face" aria-hidden="true">🦊</span>
+// 小白兔算算气泡（鼓励 / 判定结果；解析默认不显示，点「看解析」才展开）
+function bunnyBubble(html, mood = '') {
+  return `<div class="bunny-row ${mood}">
+    <span class="bunny-face" aria-hidden="true">${bunnySvg()}</span>
     <div class="speech">${html}</div>
   </div>`;
+}
+
+
+// 地图宝箱：locked 上锁 / ready 可开 / opening 开箱动画 / opened 已打开
+function chestSvg(st, opening) {
+  const open = !!st.opened || opening;
+  return `<svg class="chest-svg ${st.opened ? 'opened' : opening ? 'opening' : st.unlocked ? 'ready' : 'locked'}"
+      viewBox="0 0 180 140" aria-hidden="true" focusable="false">
+    <g class="chest-rays">
+      ${[0, 45, 90, 135, 180, 225, 270, 315].map((a) =>
+        `<line x1="90" y1="52" x2="${90 + Math.round(58 * Math.cos(a * Math.PI / 180))}" y2="${52 + Math.round(58 * Math.sin(a * Math.PI / 180))}" stroke="#ffc93c" stroke-width="5" stroke-linecap="round"/>`).join('')}
+    </g>
+    <g class="chest-gems">
+      <path d="M62 58 L74 40 L86 58 L74 72 Z" fill="#4dabf7" stroke="#1971c2" stroke-width="2"/>
+      <path d="M92 56 L106 36 L120 56 L106 72 Z" fill="#66d9e8" stroke="#1971c2" stroke-width="2"/>
+      <path d="M76 62 L88 46 L100 62 L88 76 Z" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+    </g>
+    <g class="chest-lid">
+      <path d="M28 66 Q28 30 90 30 Q152 30 152 66 Z" fill="#a9743f" stroke="#7c4a21" stroke-width="3"/>
+      <rect x="28" y="58" width="124" height="10" fill="#8a5a2b"/>
+      <rect x="80" y="31" width="20" height="37" fill="#ffc93c" stroke="#e8a100" stroke-width="2"/>
+    </g>
+    <rect x="28" y="66" width="124" height="58" rx="8" fill="#c07f45" stroke="#7c4a21" stroke-width="3"/>
+    <rect x="28" y="66" width="124" height="10" fill="#8a5a2b"/>
+    <rect x="80" y="66" width="20" height="58" fill="#ffc93c" stroke="#e8a100" stroke-width="2"/>
+    ${open ? '' : `<g class="chest-lock">
+      <path d="M78 82 v-8 a12 12 0 0 1 24 0 v8" fill="none" stroke="#868e96" stroke-width="6"/>
+      <rect x="72" y="80" width="36" height="30" rx="7" fill="#ffd43b" stroke="#e8a100" stroke-width="3"/>
+      <circle cx="90" cy="92" r="5" fill="#7c4a21"/>
+      <rect x="87.5" y="92" width="5" height="9" fill="#7c4a21"/>
+    </g>`}
+  </svg>`;
+}
+
+function chestZone(g) {
+  const st = chestStatus(state, LEVELS, g.grade);
+  const opening = openingChest === g.grade;
+  const label = st.opened
+    ? `宝箱已打开，得到 💎 ${st.opened.diamonds} 颗钻石`
+    : opening ? '宝箱打开啦……'
+    : st.unlocked ? `全部通关！点我打开宝箱，里面有 💎 ${st.reward} 颗钻石`
+    : `宝箱上锁啦，还差 ${st.remaining} 关通关就能打开`;
+  return `<div class="chest-zone">
+    <button class="chest-btn ${st.opened ? 'opened' : st.unlocked ? 'ready' : 'locked'}"
+      data-action="open-chest" data-grade="${g.grade}"
+      aria-label="${['', '一', '二', '三'][g.grade]}年级${g.world}宝箱：${esc(label)}">
+      ${chestSvg(st, opening)}
+      <span class="chest-label">${st.opened ? '✅ 已打开' : st.unlocked ? '🎁 打开宝箱' : `🔒 还差 ${st.remaining} 关`}</span>
+      <span class="chest-sub">${esc(label)}</span>
+    </button>
+  </div>`;
+}
+
+// 开箱庆祝：小白兔开心跳 + 钻石飞出
+function showChestCelebration(diamonds) {
+  document.querySelectorAll('.chest-overlay').forEach((el) => el.remove());
+  const gems = Array.from({ length: 12 }, (_, i) => {
+    const angle = (i / 12) * Math.PI * 2;
+    const dist = 110 + (i % 3) * 34;
+    return `<span class="chest-gem-fly" style="--x:${Math.round(Math.cos(angle) * dist)}px;--y:${Math.round(Math.sin(angle) * dist * 0.8)}px;--d:${(i % 4) * 0.06}s">💎</span>`;
+  }).join('');
+  const holder = document.createElement('div');
+  holder.innerHTML = `<div class="chest-overlay" aria-hidden="true">
+    <div class="chest-celebrate">${bunnySvg('celebrate-bunny')}
+      <div class="chest-celebrate-text">💎 +${diamonds} 颗钻石！</div>${gems}
+    </div></div>`;
+  const overlay = holder.firstElementChild;
+  document.body.appendChild(overlay);
+  setTimeout(() => overlay.remove(), 1900);
+}
+
+function tryOpenChest(grade) {
+  if (openingChest !== null) return;
+  const st = chestStatus(state, LEVELS, grade);
+  if (st.opened) { toast(`这个宝箱已经打开啦，得到过 💎 ${st.opened.diamonds} 颗钻石。`); return; }
+  if (!st.unlocked) { toast(`🔒 宝箱还锁着，还差 ${st.remaining} 关通关就能打开啦！`); playSound('wrong'); return; }
+  openingChest = grade;
+  playSound('chest');
+  render(); // 先播盖子弹开动画
+  setTimeout(() => {
+    const res = openChest(state, LEVELS, grade);
+    openingChest = null;
+    if (res.ok) {
+      save();
+      playSound('diamond');
+      showChestCelebration(res.diamonds);
+      toast(`🎉 宝箱打开啦！得到 💎 ${res.diamonds} 颗钻石！`);
+    }
+    render();
+  }, 900);
 }
 
 const ENCOURAGE = [
@@ -327,13 +457,14 @@ function viewHome() {
   return `${header()}
   <main class="page">
     <section class="hero card">
-      <div class="fox" aria-hidden="true">🦊</div>
+      <div class="bunny-hero" aria-hidden="true">${bunnySvg()}</div>
       <div>
         <h1>${py('你好，我是算算！')}</h1>
         <p>${py('和我一起去数学世界探险吧。')}</p>
         <div class="hero-stats">
           <span>★ ${titleOf(state.stars)}</span>
           <span>💰 ${state.coins} 金币</span>
+          <span>💎 ${state.diamonds || 0} 钻石</span>
           <span>⭐ ${state.stars} 星星</span>
           <span>🔥 连对 ${state.streak}</span>
           <span>📅 打卡 ${state.checkin.streak} 天</span>
@@ -375,7 +506,7 @@ function viewHome() {
   </main>`;
 }
 
-// ---------- 闯关地图（原型式：场景横幅 + 算算气泡 + 蜿蜒虚线路径 + 编号圆形节点） ----------
+// ---------- 闯关地图（原型式：场景横幅 + 小白兔算算气泡 + 蜿蜒虚线路径 + 编号圆形节点） ----------
 const MAP_THEMES = {
   1: { cls: 'forest', deco: '🌲🌳🍄🌲', sub: '跟着算算穿过数字森林，一关一关往前走！' },
   2: { cls: 'town', deco: '🏠🛒🏮🏠', sub: '在小镇集市里边逛边算，乘除法都藏在摊位里。' },
@@ -411,18 +542,18 @@ function viewMap() {
         : clearedCount === 0
           ? `我们从第1关「${levels[0].name}」出发吧！`
           : `已经通关 ${clearedCount} 关，下一站是「${levels[currentIdx].name}」！`;
-      const spacing = 158;
+      const spacing = 122;
       const height = levels.length * spacing + 30;
       const points = levels.map((l, i) => ({
         x: i % 2 === 0 ? 27 : 73,
-        y: 62 + i * spacing,
+        y: 54 + i * spacing,
       }));
       return `<section class="map-world ${theme.cls}">
         <div class="map-banner">
           <div class="map-deco" aria-hidden="true">${theme.deco}</div>
           <h2>${['', '一', '二', '三'][g.grade]}年级 · ${g.world}</h2>
           <p>${theme.sub}</p>
-          <div class="fox-bubble"><span class="fox-face" aria-hidden="true">🦊</span>
+          <div class="bunny-bubble"><span class="bunny-face" aria-hidden="true">${bunnySvg()}</span>
             <span class="bubble-text">算算：${esc(bubble)}</span></div>
         </div>
         <div class="map-track" style="height:${height}px">
@@ -432,7 +563,7 @@ function viewMap() {
             const done = stars > 0;
             const current = i === currentIdx;
             return `<button class="map-node ${done ? 'done' : ''} ${current ? 'current' : ''}"
-              style="left:${points[i].x}%;top:${points[i].y - 38}px"
+              style="left:${points[i].x}%;top:${points[i].y - 34}px"
               data-action="start-level" data-id="${l.id}"
               aria-label="第${i + 1}关 ${esc(l.name)} ${esc(l.knowledge)}">
               <span class="node-circle">${done ? '✓' : i + 1}</span>
@@ -442,6 +573,7 @@ function viewMap() {
             </button>`;
           }).join('')}
         </div>
+        ${chestZone(g)}
       </section>`;
     }).join('')}
   </main>`;
@@ -483,6 +615,7 @@ function setupQuestion() {
   session.active = 0;
   session.selected = '';
   session.feedback = null;
+  session.explainUsed = false;
   session.attempts = 0;
   session.hintUsed = false;
   session.showHint = false;
@@ -501,7 +634,7 @@ function startTimer() {
   stopTimer();
   if (!state.settings.countdown || view === 'examPlay') return;
   session.timer = setInterval(() => {
-    if (view !== 'play' || session.feedback?.ok || session.showHint) return;
+    if (view !== 'play' || session.feedback || session.showHint) return;
     session.timeLeft -= 0.25;
     const bar = document.getElementById('timer-bar');
     const label = document.getElementById('timer-label');
@@ -530,10 +663,14 @@ function viewPlay() {
   const title = session.mode === 'level'
     ? `${session.level.icon} <span class="level-name">${py(session.level.name)}</span>`
     : session.mode === 'mistake' ? '📕 <span class="level-name">重练错题</span>' : '📕 <span class="level-name">练同类题</span>';
+  // 提交只判定对错，默认不给正确答案/解析；点「看解析」才展开
+  const explainHtml = fb?.showExplain
+    ? `<p class="explain explain-box">正确答案：<strong>${py(q.answerText)}</strong><br>${py(q.explanation)}</p>`
+    : '';
   const bubble = fb
     ? (fb.ok
-      ? `<p><span class="check-landing ${fb.checkLanded ? 'landed' : ''}" aria-hidden="true"><svg viewBox="0 0 100 100" focusable="false"><path d="M28 53 L44 69 L74 34" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${py('答对啦，你真棒！')}</p><p class="explain">${py(fb.message)}</p>`
-      : `<p>🤔 ${py(fb.message)}</p><p class="explain">${py(q.explanation)}</p>`)
+      ? `<p><span class="check-landing ${fb.checkLanded ? 'landed' : ''}" aria-hidden="true"><svg viewBox="0 0 100 100" focusable="false"><path d="M28 53 L44 69 L74 34" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${py('答对啦，你真棒！')}</p><p class="explain">${py(fb.message)}</p>${explainHtml}`
+      : `<p>🤔 ${py(fb.message)}</p>${explainHtml}`)
     : `<p>${py(ENCOURAGE[Math.min(session.idx, ENCOURAGE.length - 1)])}</p>`;
   const coins = session.mode === 'level' ? 10 : 5;
   return `
@@ -548,7 +685,7 @@ function viewPlay() {
       <button class="chip-btn ${state.settings.sound !== false ? 'on' : ''}" data-action="toggle-sound" title="音效开关">${state.settings.sound !== false ? '🔊' : '🔇'}</button>
       <span class="play-count">第 ${session.idx + 1}/${total} 题</span>
     </div>
-    ${foxBubble(bubble, fb ? (fb.ok ? 'happy' : 'shake') : '')}
+    ${bunnyBubble(bubble, fb ? (fb.ok ? 'happy' : 'shake') : '')}
     ${state.settings.countdown ? `<div class="timer-row">
       <div class="timer-track"><div id="timer-bar" class="${session.timeLeft < 10 ? 'low' : ''}" style="width:${Math.max(0, session.timeLeft / duration * 100)}%"></div></div>
       <span class="timer-label ${session.timeLeft < 10 ? 'low' : ''}" id="timer-label">⏰ ${Math.max(0, Math.ceil(session.timeLeft))}秒</span>
@@ -559,9 +696,13 @@ function viewPlay() {
       hint: session.showHint ? `<div class="hint-box">💡 ${py(q.hint)}</div>` : '',
       actions: `<div class="actions center">
         ${fb?.ok
-          ? `<button class="btn primary big" data-action="next-question">${session.idx + 1 >= total ? '看成绩 🏆' : '下一题 →'}</button>`
-          : `<button class="btn ghost" data-action="hint">💡 提示</button>
-             <button class="btn primary big" data-action="submit-answer">检查答案 ✓</button>`}
+          ? `<button class="btn ghost" data-action="show-explain">${fb.showExplain ? '收起解析' : '👀 看解析'}</button>
+             <button class="btn primary big" data-action="next-question">${session.idx + 1 >= total ? '看成绩 🏆' : '下一题 →'}</button>`
+          : fb
+            ? `<button class="btn primary big" data-action="retry-question">再试一次 ↻</button>
+               <button class="btn ghost" data-action="show-explain">${fb.showExplain ? '收起解析' : '👀 看解析'}</button>`
+            : `<button class="btn ghost" data-action="hint">💡 提示</button>
+               <button class="btn primary big" data-action="submit-answer">提交答案 ✓</button>`}
       </div>`,
     })}
   </main>`;
@@ -586,9 +727,10 @@ function submitAnswer() {
     }
     session.feedback = {
       ok: false,
-      message: res.reason === 'arithmetic' ? '算式本身算错啦，检查一下得数。'
-        : res.reason === 'fit' ? '算式算得对，但和题目说的不一样哦。'
-        : '答案不对，看看讲解再试一次。',
+      showExplain: false,
+      message: res.reason === 'arithmetic' ? '算式本身算错啦，检查一下得数，再试一次。'
+        : res.reason === 'fit' ? '算式算得对，但和题目说的不一样哦，再想想。'
+        : '还不对哦，再想一想，你可以的！',
     };
     playSound('wrong');
     save(); render();
@@ -600,7 +742,7 @@ function submitAnswer() {
   state.bestStreak = Math.max(state.bestStreak, state.streak);
   let coins = first ? 10 : 4;
   if (state.streak >= 3) coins += Math.min(state.streak, 8);
-  if (session.hintUsed) coins = Math.ceil(coins / 2);
+  if (session.hintUsed || session.explainUsed) coins = Math.ceil(coins / 2);
   if (session.timedOut) coins = Math.ceil(coins / 2);
   const elapsed = (Date.now() - session.startedAt) / 1000;
   if (first && !session.timedOut && elapsed < questionDuration(q) / 3) coins += 3;
@@ -617,7 +759,7 @@ function submitAnswer() {
       state.fixedCount += 1;
     }
   }
-  session.feedback = { ok: true, message: `+${coins} 金币，连对 ${state.streak} 题！${q.explanation}` };
+  session.feedback = { ok: true, showExplain: false, message: `+${coins} 金币，连对 ${state.streak} 题！` };
   // 动画+音效在同一 handler 内同步触发，不等重渲染
   showCorrectOverlay();
   playSound('correct');
@@ -664,7 +806,7 @@ function viewLevelResult() {
   return `${header()}
   <main class="page narrow">
     <section class="card result">
-      <div class="result-fox">🦊🎉</div>
+      <div class="result-bunny">${bunnySvg()}<span class="result-emoji">🎉</span></div>
       <h1>${py('通关啦！')}</h1>
       <div class="big-stars">${'⭐'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</div>
       <p>一次答对 ${session.firstRight}/${session.questions.length} 题</p>
@@ -709,7 +851,7 @@ function viewMistakes() {
         <option value="equation" ${f.type === 'equation' ? 'selected' : ''}>列算式</option>
       </select>
     </div>
-    ${list.length === 0 ? `<section class="card empty">🦊 ${py('这里还没有错题，继续保持！')}</section>` :
+    ${list.length === 0 ? `<section class="card empty"><span class="empty-bunny">${bunnySvg()}</span>${py('这里还没有错题，继续保持！')}</section>` :
       Object.entries(groups).map(([knowledge, items]) => `
         <section class="grade-block">
           <h2>${esc(knowledge)} <small>（${items.length}道）</small></h2>
@@ -828,7 +970,7 @@ function viewExamPlay() {
       data-action="exam-goto" data-idx="${i}">${i + 1}</button>`;
   });
   return `${header()}
-  <main class="page">
+  <main class="page exam-page">
     <div class="exam-head">
       <span class="exam-title">📝 ${esc(examSession.exam.title)}</span>
       <span class="chip-btn coins" title="金币">💰 ${state.coins}</span>
@@ -920,7 +1062,7 @@ function viewExamResult() {
             stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </div>` : ''}
-      <div class="result-fox">${record.score >= 90 ? '🦊🏆' : record.score >= 60 ? '🦊🎉' : '🦊💪'}</div>
+      <div class="result-bunny">${bunnySvg()}<span class="result-emoji">${record.score >= 90 ? '🏆' : record.score >= 60 ? '🎉' : '💪'}</span></div>
       <h1>${esc(record.title)}成绩单</h1>
       <div class="score-big">${record.score}<small>分</small></div>
       <p>附加题 +${record.bonusScore} 分 · 答对 ${record.correct}/${record.total} 题 ·
@@ -975,11 +1117,20 @@ function viewParent() {
       <h3>学习概览</h3>
       <div class="hero-stats">
         <span>★ ${titleOf(state.stars)}</span><span>⭐ ${state.stars} 星</span>
-        <span>💰 ${state.coins} 金币</span><span>🔥 最高连对 ${state.bestStreak}</span>
+        <span>💰 ${state.coins} 金币</span><span>💎 ${state.diamonds || 0} 钻石</span><span>🔥 最高连对 ${state.bestStreak}</span>
         <span>📅 连续打卡 ${state.checkin.streak} 天</span>
         <span>📕 待订正错题 ${pending.length} 道</span>
         <span>📝 试卷 ${state.exams.length} 套 · 平均 ${avg} 分</span>
       </div>
+    </section>
+    <section class="card">
+      <h3>💎 地图宝箱（钻石共 ${state.diamonds || 0} 颗）</h3>
+      ${GRADES.map((g) => {
+        const st = chestStatus(state, LEVELS, g.grade);
+        return `<div class="bar-row"><span>${['', '一', '二', '三'][g.grade]}年级 · ${g.world}</span>
+          <div class="bar"><div style="width:${st.total ? st.cleared / st.total * 100 : 0}%"></div></div>
+          <strong>${st.opened ? `✅ 已打开 +💎${st.opened.diamonds}` : st.unlocked ? '🎁 可打开' : `🔒 还差${st.remaining}关`}</strong></div>`;
+      }).join('')}
     </section>
     <section class="card">
       <h3>知识点掌握度（一次答对率，弱的在前面）</h3>
@@ -1089,24 +1240,39 @@ document.addEventListener('click', (e) => {
       if (state.settings.sound) playSound('click');
       break;
     case 'start-level': startLevel(el.dataset.id); break;
+    case 'open-chest': tryOpenChest(Number(el.dataset.grade)); break;
     case 'quit-play': stopTimer(); session = null; view = 'map'; render(); break;
     case 'choice': {
+      if (view === 'play' && session.feedback) break;
       const ctx = answerContext();
       if (ctx) { ctx.holder.selected = el.dataset.value; render(); }
       break;
     }
     case 'slot': {
+      if (view === 'play' && session.feedback) break;
       const ctx = answerContext();
       if (ctx) { ctx.holder.active = Number(el.dataset.idx); render(); }
       break;
     }
-    case 'key': pressKey(el.dataset.key); break;
+    case 'key': if (!(view === 'play' && session.feedback)) pressKey(el.dataset.key); break;
     case 'hint':
       session.hintUsed = true;
       session.showHint = !session.showHint;
       render();
       break;
     case 'submit-answer': submitAnswer(); break;
+    case 'show-explain':
+      if (session?.feedback) {
+        session.feedback.showExplain = !session.feedback.showExplain;
+        // 答错时看解析：本题金币按用过提示计，避免直接抄答案
+        if (session.feedback.showExplain && !session.feedback.ok) session.explainUsed = true;
+        render();
+      }
+      break;
+    case 'retry-question':
+      // 保留已填内容让孩子修改，判定结果清除，回到提交状态
+      if (session) { session.feedback = null; session.showHint = false; render(); }
+      break;
     case 'next-question': nextQuestion(); break;
     case 'retry-mistake':
     case 'similar-mistake': {

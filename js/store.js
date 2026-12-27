@@ -23,6 +23,8 @@ export const BADGES = [
 const defaultState = () => ({
   coins: 0,
   totalCoinsEarned: 0,
+  diamonds: 0,        // 钻石（地图宝箱奖励）
+  chests: {},         // grade -> { openedAt, diamonds }，每图宝箱只能开一次
   stars: 0,
   streak: 0,
   bestStreak: 0,
@@ -44,10 +46,19 @@ export function loadState() {
     const base = defaultState();
     const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
     const state = { ...base, ...parsed };
-    for (const k of ['coins', 'totalCoinsEarned', 'stars', 'streak', 'bestStreak', 'fixedCount']) {
+    for (const k of ['coins', 'totalCoinsEarned', 'diamonds', 'stars', 'streak', 'bestStreak', 'fixedCount']) {
       state[k] = num(state[k]);
     }
     state.levels = parsed.levels && typeof parsed.levels === 'object' ? parsed.levels : {};
+    // 旧存档兼容：没有 diamonds/chests 时自动补 0 / {}
+    state.chests = {};
+    if (parsed.chests && typeof parsed.chests === 'object') {
+      for (const [g, c] of Object.entries(parsed.chests)) {
+        if (c && Number.isFinite(Number(c.diamonds))) {
+          state.chests[g] = { openedAt: Number(c.openedAt) || 0, diamonds: Number(c.diamonds) };
+        }
+      }
+    }
     state.mastery = parsed.mastery && typeof parsed.mastery === 'object' ? parsed.mastery : {};
     state.badges = Array.isArray(parsed.badges) ? parsed.badges : [];
     state.mistakes = Array.isArray(parsed.mistakes)
@@ -123,5 +134,30 @@ export function titleOf(stars) {
   if (stars >= 18) return '计算小能手';
   if (stars >= 9) return '数字小探险家';
   if (stars >= 3) return '数学小萌新';
-  return '刚出发的小狐狸';
+  return '刚出发的小白兔';
+}
+
+// 地图宝箱：某年级全部关卡通关后解锁，奖励 = 基础10颗钻石 + 该图总星星加成
+export function chestStatus(state, levels, grade) {
+  const gradeLevels = levels.filter((l) => l.grade === grade);
+  const cleared = gradeLevels.filter((l) => (state.levels[l.id]?.stars || 0) > 0).length;
+  const gradeStars = gradeLevels.reduce((sum, l) => sum + (state.levels[l.id]?.stars || 0), 0);
+  const opened = state.chests?.[grade] || null;
+  return {
+    grade, cleared, total: gradeLevels.length,
+    remaining: gradeLevels.length - cleared,
+    unlocked: cleared === gradeLevels.length,
+    opened, reward: 10 + gradeStars,
+  };
+}
+
+// 打开宝箱：未解锁或已开过都不入账（只能开一次）
+export function openChest(state, levels, grade) {
+  const st = chestStatus(state, levels, grade);
+  if (st.opened) return { ok: false, reason: 'opened', diamonds: 0, ...st };
+  if (!st.unlocked) return { ok: false, reason: 'locked', diamonds: 0, ...st };
+  state.diamonds = (state.diamonds || 0) + st.reward;
+  state.chests = state.chests || {};
+  state.chests[grade] = { openedAt: Date.now(), diamonds: st.reward };
+  return { ok: true, reason: 'opened-now', diamonds: st.reward, ...st, opened: state.chests[grade] };
 }
