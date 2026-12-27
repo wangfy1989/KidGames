@@ -1,5 +1,5 @@
 // KidGames Service Worker：缓存 app shell，支持离线打开。
-const CACHE = 'kidgames-v3';
+const CACHE = 'kidgames-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -29,6 +29,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  // 跨域请求（如 Google Fonts 字体）不拦截：离线时字体加载失败自动回退系统字体，不影响页面
+  if (new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const network = fetch(event.request).then((res) => {

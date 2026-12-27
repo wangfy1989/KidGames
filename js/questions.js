@@ -224,7 +224,7 @@ function arithCore(rng, topic) {
     case 'basic10': {
       if (rng() < 0.5) {
         const a = ri(rng, 1, 8); const b = ri(rng, 1, 9 - a);
-        return { a, op: '+', b, result: a + b, visual: { kind: 'dots', a, b: 0 },
+        return { a, op: '+', b, result: a + b, visual: { kind: 'dots', a, b, mode: 'add' },
           word: `${name}有${a}${unit}${item}，又买来${b}${unit}，一共有多少${unit}${item}？`,
           explain: `把两部分合起来数一数：${a}+${b}=${a + b}。`, hint: '从大数接着往后数。' };
       }

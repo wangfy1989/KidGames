@@ -60,7 +60,8 @@ function tenframeAdd(v) {
 
 function apple(cx, cy, gone, plusSide) {
   const fill = gone ? '#cfd8dc' : plusSide ? '#66bb6a' : '#ef5350';
-  return `<g opacity="${gone ? 0.55 : 1}">
+  const cls = gone ? 'apple-gone' : plusSide ? 'apple-green' : 'apple-red';
+  return `<g class="${cls}" opacity="${gone ? 0.55 : 1}">
     <path d="M${cx} ${cy - 9} q2 -7 9 -8 q-1 7 -9 8" fill="#43a047"/>
     <path d="M${cx} ${cy - 8} q1 -5 4 -7" fill="none" stroke="#6d4c41" stroke-width="2"/>
     <circle cx="${cx - 5}" cy="${cy}" r="9" fill="${fill}"/>
@@ -71,14 +72,34 @@ function apple(cx, cy, gone, plusSide) {
 }
 function dots(v) {
   const add = v.mode === 'add';
-  const total = Math.min(add ? v.a + v.b : v.a, 30);
+  if (add) {
+    // 加法：红、绿两组分开画，中间放加号，数量与 a、b 一一对应
+    const perRow = 5; const step = 34;
+    const groupW = (n) => Math.min(n, perRow) * step;
+    const rows = Math.max(Math.ceil(v.a / perRow), Math.ceil(v.b / perRow), 1);
+    const totalW = groupW(v.a) + 44 + groupW(v.b);
+    const startX = (330 - totalW) / 2 + step / 2;
+    let s = '';
+    for (let i = 0; i < v.a; i++) {
+      s += apple(startX + (i % perRow) * step, 42 + Math.floor(i / perRow) * 40, false, false);
+    }
+    const plusX = startX + groupW(v.a) + 6;
+    s += `<text x="${plusX}" y="${42 + (rows - 1) * 20 + 10}" text-anchor="middle" class="svg-plus">+</text>`;
+    const bx = plusX + 38;
+    for (let i = 0; i < v.b; i++) {
+      s += apple(bx + (i % perRow) * step, 42 + Math.floor(i / perRow) * 40, false, true);
+    }
+    const h = 66 + rows * 40;
+    s += `<text x="165" y="${h - 8}" text-anchor="middle" class="svg-label">红苹果 ${v.a} 个，绿苹果 ${v.b} 个，合起来数一数</text>`;
+    return `<svg viewBox="0 0 330 ${h}" class="visual" role="img" aria-label="苹果数量示意图">${s}</svg>`;
+  }
+  const total = Math.min(v.a, 30);
   let s = '';
   for (let i = 0; i < total; i++) {
     const x = 28 + (i % 10) * 30; const y = 38 + Math.floor(i / 10) * 34;
-    const gone = !add && v.b && i >= total - Math.min(v.b, total);
-    s += apple(x, y, gone, add && i >= v.a);
+    const gone = v.b && i >= total - Math.min(v.b, total);
+    s += apple(x, y, gone, false);
   }
-  if (add) s += `<text x="165" y="122" text-anchor="middle" class="svg-label">红苹果和绿苹果合起来数一数</text>`;
   return `<svg viewBox="0 0 330 130" class="visual" role="img" aria-label="苹果数量示意图">${s}</svg>`;
 }
 

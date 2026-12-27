@@ -107,6 +107,7 @@ function header() {
     </div>
     <div class="top-actions">
       <button class="chip-btn ${state.settings.pinyin ? 'on' : ''}" data-action="toggle-pinyin" title="拼音开关">拼</button>
+      <button class="chip-btn ${state.settings.countdown ? 'on' : ''}" data-action="toggle-countdown" title="倒计时开关">⏰</button>
       <button class="chip-btn" data-action="go" data-view="parent">家长</button>
     </div>
   </header>`;
@@ -121,7 +122,7 @@ function slotButton(value, type, idx, active) {
 function answerArea(q, values, active, selected) {
   if (q.type === 'choice') {
     return `<div class="options">${q.options.map((o) =>
-      `<button type="button" class="option ${selected === o ? 'selected' : ''}"
+      `<button type="button" class="option ${String(o).length > 6 ? 'long' : ''} ${selected === o ? 'selected' : ''}"
         data-action="choice" data-value="${esc(o)}">${py(o)}</button>`).join('')}</div>`;
   }
   let idx = 0;
@@ -151,15 +152,54 @@ function answerArea(q, values, active, selected) {
   return `${expr}${keypad}`;
 }
 
-function questionCard(q, inner) {
+// 题目展示拆分：短算式做大字 display，文字题做 prompt
+function promptAndDisplay(q) {
+  const stem = String(q.stem || '');
+  const isArith = /^[\d\s+\-×÷=<>？?./……()]+$/.test(stem) && /\d/.test(stem);
+  if (q.type === 'choice' && isArith) {
+    return { prompt: '算一算，选出正确答案。', display: stem, displayLong: stem.length > 14 };
+  }
+  if (q.type === 'choice') return { prompt: stem, display: '', displayLong: false };
+  // 填空 / 列算式：题干是 prompt，方框算式本身就是 display（在答题区）
+  return { prompt: stem, display: '', displayLong: false };
+}
+
+const TYPE_LABEL = { choice: '选择题', fill: '填空题', equation: '列算式' };
+
+function questionCard(q, parts = {}) {
+  const { answer = '', hint = '', feedback = '', actions = '', coins = null } = parts;
+  const { prompt, display, displayLong } = promptAndDisplay(q);
+  const visual = renderVisual(q.visual);
   return `<section class="card question-card">
-    <div class="q-meta"><span class="tag">${esc(q.knowledge)}</span>
-      <span class="tag light">${q.type === 'choice' ? '选择题' : q.type === 'fill' ? '填空题' : '列算式'}</span></div>
-    <h2 class="q-stem">${py(q.stem)}</h2>
-    ${renderVisual(q.visual)}
-    ${inner}
+    <div class="q-meta"><span class="tag">${py(q.knowledge)}</span>
+      <span class="tag light">${TYPE_LABEL[q.type] || '题目'}</span>
+      ${coins !== null ? `<span class="tag coin">💰 本题 ${coins} 金币</span>` : ''}</div>
+    <p class="q-prompt ${prompt.length > 26 ? 'long' : ''}">${py(prompt)}</p>
+    ${visual ? `<div class="visual-wrap">${visual}</div>` : ''}
+    ${display ? `<div class="q-display ${displayLong ? 'long' : ''}">${esc(display)}</div>` : ''}
+    ${answer}
+    ${hint}
+    ${feedback}
+    ${actions}
   </section>`;
 }
+
+// 小狐狸算算气泡（鼓励 / 讲解）
+function foxBubble(html) {
+  return `<div class="fox-row">
+    <span class="fox-face" aria-hidden="true">🦊</span>
+    <div class="speech">${html}</div>
+  </div>`;
+}
+
+const ENCOURAGE = [
+  '仔细看图，慢慢想，你可以的！',
+  '先想一想用什么方法，再动手算。',
+  '数一数、画一画，答案就出来啦。',
+  '不着急，算算陪你一起想。',
+  '看清题目里的数字和符号哦。',
+  '最后一题啦，加油冲刺！',
+];
 
 // ---------- 首页 ----------
 function viewHome() {
@@ -350,7 +390,7 @@ function startTimer() {
       bar.style.width = `${Math.max(0, session.timeLeft / total * 100)}%`;
       bar.classList.toggle('low', session.timeLeft < 10);
     }
-    if (label) label.textContent = `⏰ ${Math.max(0, Math.ceil(session.timeLeft))}秒`;
+    if (label) { label.textContent = `⏰ ${Math.max(0, Math.ceil(session.timeLeft))}秒`; label.classList.toggle('low', session.timeLeft < 10); }
     if (session.timeLeft <= 0 && !session.timedOut) {
       session.timedOut = true;
       session.showHint = true;
@@ -365,33 +405,44 @@ function viewPlay() {
   const total = session.questions.length;
   const fb = session.feedback;
   const duration = questionDuration(q);
-  return `${header()}
-  <main class="page narrow">
-    <div class="play-head">
-      <button class="chip-btn" data-action="quit-play">← 返回</button>
-      <strong>${session.mode === 'level' ? `${session.level.icon} ${py(session.level.name)}`
-        : session.mode === 'mistake' ? '📕 重练错题' : '📕 练同类题'}</strong>
-      <span>第 ${session.idx + 1}/${total} 题</span>
+  const segments = session.questions.map((_, i) =>
+    `<span class="segment ${i < session.idx || (i === session.idx && fb?.ok) ? 'done' : i === session.idx ? 'current' : ''}"></span>`).join('');
+  const title = session.mode === 'level'
+    ? `${session.level.icon} <span class="level-name">${py(session.level.name)}</span>`
+    : session.mode === 'mistake' ? '📕 <span class="level-name">重练错题</span>' : '📕 <span class="level-name">练同类题</span>';
+  const bubble = fb
+    ? (fb.ok
+      ? `<p>🎉 ${py('答对啦，你真棒！')}</p><p class="explain">${py(fb.message)}</p>`
+      : `<p>🤔 ${py(fb.message)}</p><p class="explain">${py(q.explanation)}</p>`)
+    : `<p>${py(ENCOURAGE[Math.min(session.idx, ENCOURAGE.length - 1)])}</p>`;
+  const coins = session.mode === 'level' ? 10 : 5;
+  return `
+  <main class="page narrow play-page">
+    <div class="play-top">
+      <button class="chip-btn round" data-action="quit-play" aria-label="返回地图">←</button>
+      ${title}
+      <div class="segments" aria-label="答题进度">${segments}</div>
+      <span class="chip-btn coins" title="金币">💰 ${state.coins}</span>
+      <button class="chip-btn ${state.settings.pinyin ? 'on' : ''}" data-action="toggle-pinyin" title="拼音开关">拼</button>
+      <button class="chip-btn ${state.settings.countdown ? 'on' : ''}" data-action="toggle-countdown" title="倒计时开关">⏰</button>
+      <span class="play-count">第 ${session.idx + 1}/${total} 题</span>
     </div>
-    <div class="progress"><div style="width:${(session.idx) / total * 100}%"></div></div>
-    ${state.settings.countdown ? `<div class="timer">
-      <div id="timer-bar" style="width:${Math.max(0, session.timeLeft / duration * 100)}%"></div>
-      <span id="timer-label">⏰ ${Math.max(0, Math.ceil(session.timeLeft))}秒</span></div>` : ''}
-    ${questionCard(q, `
-      ${answerArea(q, session.values, session.active, session.selected)}
-      ${session.showHint ? `<div class="hint-box">💡 ${py(q.hint)}</div>` : ''}
-      ${fb ? `<div class="feedback ${fb.ok ? 'ok' : 'bad'}">
-          <p>${fb.ok ? '🎉 答对啦！' : '🤔 再想一想'}</p>
-          <p>${py(fb.message)}</p>
-          ${fb.ok ? '' : `<p class="explain">${py(q.explanation)}</p>`}
-        </div>` : ''}
-      <div class="actions">
+    ${foxBubble(bubble)}
+    ${state.settings.countdown ? `<div class="timer-row">
+      <div class="timer-track"><div id="timer-bar" class="${session.timeLeft < 10 ? 'low' : ''}" style="width:${Math.max(0, session.timeLeft / duration * 100)}%"></div></div>
+      <span class="timer-label ${session.timeLeft < 10 ? 'low' : ''}" id="timer-label">⏰ ${Math.max(0, Math.ceil(session.timeLeft))}秒</span>
+    </div>` : ''}
+    ${questionCard(q, {
+      coins,
+      answer: answerArea(q, session.values, session.active, session.selected),
+      hint: session.showHint ? `<div class="hint-box">💡 ${py(q.hint)}</div>` : '',
+      actions: `<div class="actions center">
         ${fb?.ok
           ? `<button class="btn primary big" data-action="next-question">${session.idx + 1 >= total ? '看成绩 🏆' : '下一题 →'}</button>`
           : `<button class="btn ghost" data-action="hint">💡 提示</button>
              <button class="btn primary big" data-action="submit-answer">检查答案 ✓</button>`}
-      </div>
-    `)}
+      </div>`,
+    })}
   </main>`;
 }
 
@@ -650,18 +701,20 @@ function viewExamPlay() {
   });
   return `${header()}
   <main class="page">
-    <div class="play-head">
-      <strong>📝 ${esc(examSession.exam.title)}</strong>
-      <span id="exam-timer">⏰ ${fmtTime(Math.max(0, examSession.timeLeft))}</span>
-      <span>已答 ${qs.filter((qq, i) => isAnswered(qq, i)).length}/${qs.length}</span>
+    <div class="exam-head">
+      <span class="exam-title">📝 ${esc(examSession.exam.title)}</span>
+      <span class="chip-btn coins" title="金币">💰 ${state.coins}</span>
+      <button class="chip-btn ${state.settings.pinyin ? 'on' : ''}" data-action="toggle-pinyin" title="拼音开关">拼</button>
+      <span class="timer-label" id="exam-timer">⏰ ${fmtTime(Math.max(0, examSession.timeLeft))}</span>
+      <span class="play-count">已答 ${qs.filter((qq, i) => isAnswered(qq, i)).length}/${qs.length}</span>
     </div>
     <div class="exam-layout">
       <aside class="card exam-nav">${nav}
         <p class="note">●已答 · 🚩标记回看</p>
       </aside>
       <div class="exam-main">
-        <p class="sub">${esc(q.section)}（${q.score}分）· 第 ${idx + 1} 题</p>
-        ${questionCard(q, answerArea(q, ans.values || [], ans.active || 0, ans.selected || ''))}
+        <p class="exam-section-line">${esc(q.section)}（${q.score}分）· 第 ${idx + 1} 题</p>
+        ${questionCard(q, { answer: answerArea(q, ans.values || [], ans.active || 0, ans.selected || '') })}
         <div class="actions">
           <button class="btn ghost" data-action="exam-prev" ${idx === 0 ? 'disabled' : ''}>← 上一题</button>
           <button class="btn ghost" data-action="exam-mark">${examSession.marked.has(idx) ? '取消标记' : '🚩 标记'}</button>
@@ -889,6 +942,10 @@ document.addEventListener('click', (e) => {
     case 'go': stopTimer(); view = el.dataset.view; render(); break;
     case 'toggle-pinyin':
       state.settings.pinyin = !state.settings.pinyin; save(); render(); break;
+    case 'toggle-countdown':
+      state.settings.countdown = !state.settings.countdown; save();
+      if (view === 'play' && state.settings.countdown) startTimer(); else stopTimer();
+      render(); break;
     case 'start-level': startLevel(el.dataset.id); break;
     case 'quit-play': stopTimer(); session = null; view = 'map'; render(); break;
     case 'choice': {

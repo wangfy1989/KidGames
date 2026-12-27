@@ -5,6 +5,7 @@ import {
 } from '../js/questions.js';
 import { PINYIN, annotate } from '../js/pinyin.js';
 import { renderVisual } from '../js/visuals.js';
+import { readFileSync } from 'node:fs';
 
 let passed = 0;
 let failed = 0;
@@ -181,6 +182,53 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
   check('长方形拼音 zhǎng', annotate('长方形').includes('zhǎng'));
   check('数一数拼音 shǔ', annotate('数一数').includes('shǔ'));
   check('annotate 转义尖括号', annotate('3<5').includes('&lt;') && !annotate('3<5').includes('<5'));
+}
+
+
+// 10. 配图数量与题意一致（加法两组苹果）+ 设计图样式关键值
+{
+  const count = (svg, re) => (svg.match(re) || []).length;
+  for (const [a, b] of [[4, 4], [1, 8], [8, 1], [3, 5], [7, 2]]) {
+    const svg = renderVisual({ kind: 'dots', a, b, mode: 'add' });
+    check(`加法配图红苹果=${a}`, count(svg, /class="apple-red"/g) === a, svg.slice(0, 80));
+    check(`加法配图绿苹果=${b}`, count(svg, /class="apple-green"/g) === b);
+    check('加法配图有加号', svg.includes('>+<'));
+  }
+  for (const [a, b] of [[9, 4], [7, 7], [5, 1]]) {
+    const svg = renderVisual({ kind: 'dots', a, b });
+    check(`减法配图总数=${a}`, count(svg, /class="apple-/g) === a);
+    check(`减法配图划掉=${b}`, count(svg, /class="apple-gone"/g) === b);
+  }
+  // basic10 / word1 生成器：加法题配图必须是两组，数量等于两个加数
+  for (const levelId of ['g1-basic', 'g1-add20']) {
+    const level = LEVELS.find((l) => l.id === levelId);
+    for (let seed = 1; seed <= 60; seed++) {
+      const q = makeQuestion(level, 0, makeRng(seed * 17), 'choice');
+      if (q.visual.kind === 'dots' && q.stem.includes('+')) {
+        const [a, b] = q.stem.match(/\d+/g).map(Number);
+        const svg = renderVisual(q.visual);
+        check(`${levelId} 加法配图两组 ${a}+${b}`,
+          count(svg, /class="apple-red"/g) === a && count(svg, /class="apple-green"/g) === b, q.stem);
+      }
+    }
+  }
+  // 设计图样式关键值（防回退到旧样式）
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const [name, needle] of [
+    ['天蓝底', '--sky: #eaf7fd'], ['navy', '--navy: #1d3557'],
+    ['coral', '--coral: #ff7a45'], ['grass', '--grass: #58b368'], ['sun', '--sun: #ffc93c'],
+    ['居中列720', 'max-width: 720px'], ['卡片圆角32', 'border-radius: 32px'],
+    ['display字体', '"ZCOOL KuaiLe"'], ['题目桌面60px', '.q-display {\n  font-size: 60px'],
+    ['题目移动44px', '.q-display { font-size: 44px; }'],
+    ['选项2x2', 'grid-template-columns: 1fr 1fr'], ['选项字号32', 'font-size: 32px'],
+    ['拼音最小14', 'font-size: max(14px, 0.5em)'], ['拼音颜色', '--ink-soft: #4a6b8a'],
+    ['配图最小高120', 'min-height: 120px'],
+  ]) check(`样式 ${name}`, css.includes(needle), needle);
+  check('引入 ZCOOL KuaiLe', html.includes('family=ZCOOL+KuaiLe'));
+  const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+  check('SW缓存版本已升级', /kidgames-v[4-9]/.test(sw));
+  check('SW不拦截跨域字体', sw.includes('origin !== self.location.origin'));
 }
 
 console.log(`\n结果：通过 ${passed} 项，失败 ${failed} 项`);
