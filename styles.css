@@ -2,15 +2,15 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
-  font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, -apple-system, "Segoe UI", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
   background: linear-gradient(180deg, #e8f5e9 0%, #fff8e1 55%, #fff3e0 100%);
   color: #37474f;
   min-height: 100vh;
   overflow-x: hidden;
 }
 button { font-family: inherit; cursor: pointer; }
-ruby { line-height: 1.95; ruby-align: center; }
-ruby rt { font-size: 0.52em; color: #78909c; font-weight: 400; line-height: 1.1; }
+ruby { line-height: 2.05; ruby-align: center; margin: 0 0.06em; }
+ruby rt { font-size: 0.5em; color: #78909c; font-weight: 400; line-height: 1.15; letter-spacing: 0; user-select: none; }
 h1, h2, h3 { line-height: 1.75; padding-top: 0.18em; }
 .entry strong { line-height: 1.8; padding-top: 0.15em; }
 
@@ -306,3 +306,5 @@ summary { cursor: pointer; font-weight: 700; color: #2e7d32; padding: 6px 0; }
   .stats { font-size: 14px; gap: 8px; }
   .logo { font-size: 17px; }
 }
+
+.svg-label,.svg-num,.svg-step,.svg-money,.svg-coin,.svg-clock-num{font-family:inherit}

@@ -101,7 +101,7 @@ function header() {
   return `<header class="topbar">
     <button class="logo" data-action="go" data-view="home">🦊 KidGames</button>
     <div class="stats">
-      <span title="金币">🪙 ${state.coins}</span>
+      <span title="金币">💰 ${state.coins}</span>
       <span title="星星">⭐ ${state.stars}</span>
       <span title="连对">🔥 ${state.streak}</span>
     </div>
@@ -144,7 +144,7 @@ function answerArea(q, values, active, selected) {
     keys = q.grade === 1 ? ['+', '-', '>', '<', '='] : ['+', '-', '×', '÷', '>', '<', '='];
   }
   const keypad = `<div class="keypad ${activeType}">
-    <div class="keypad-label">${activeType === 'number' ? '🟩 数字框：只能选数字' : '🟧 符号框：只能选运算符'}</div>
+    <div class="keypad-label">${activeType === 'number' ? '● 数字框：只能选数字' : '● 符号框：只能选运算符'}</div>
     <div class="keys">${keys.map((k) =>
       `<button type="button" class="key" data-action="key" data-key="${k}">${k}</button>`).join('')}</div>
   </div>`;
@@ -173,18 +173,18 @@ function viewHome() {
         <h1>${py('你好，我是算算！')}</h1>
         <p>${py('和我一起去数学世界探险吧。')}</p>
         <div class="hero-stats">
-          <span>🏅 ${titleOf(state.stars)}</span>
-          <span>🪙 ${state.coins} 金币</span>
+          <span>★ ${titleOf(state.stars)}</span>
+          <span>💰 ${state.coins} 金币</span>
           <span>⭐ ${state.stars} 星星</span>
           <span>🔥 连对 ${state.streak}</span>
           <span>📅 打卡 ${state.checkin.streak} 天</span>
-          <span>🗺️ 已通关 ${cleared}/${LEVELS.length} 关</span>
+          <span>🧭 已通关 ${cleared}/${LEVELS.length} 关</span>
         </div>
       </div>
     </section>
     <nav class="entries">
       <button class="entry entry-map" data-action="go" data-view="map">
-        <span class="entry-icon">🗺️</span><strong>${py('闯关地图')}</strong>
+        <span class="entry-icon">🧭</span><strong>${py('闯关地图')}</strong>
         <small>${py('一年级数字森林 · 二年级小镇集市 · 三年级星球探险')}</small>
       </button>
       <button class="entry entry-mistake" data-action="go" data-view="mistakes">
@@ -196,12 +196,12 @@ function viewHome() {
         <small>${py('按苏教版期末卷结构组卷，小测或正式卷')}</small>
       </button>
       <button class="entry entry-parent" data-action="go" data-view="parent">
-        <span class="entry-icon">👨‍👩‍👧</span><strong>家长报告</strong>
+        <span class="entry-icon">👪</span><strong>家长报告</strong>
         <small>知识点掌握度 · 错题统计 · 成绩趋势</small>
       </button>
     </nav>
     <section class="card">
-      <h3>🏅 我的徽章 <small>（${state.badges.length}/${BADGES.length}）</small></h3>
+      <h3>★ 我的徽章 <small>（${state.badges.length}/${BADGES.length}）</small></h3>
       <div class="badges">${BADGES.map((b) => `
         <div class="badge ${state.badges.includes(b.id) ? 'got' : 'locked'}" title="${esc(b.desc)}">
           <span>${b.icon}</span><small>${esc(b.name)}</small>
@@ -350,7 +350,7 @@ function startTimer() {
       bar.style.width = `${Math.max(0, session.timeLeft / total * 100)}%`;
       bar.classList.toggle('low', session.timeLeft < 10);
     }
-    if (label) label.textContent = `⏱️ ${Math.max(0, Math.ceil(session.timeLeft))}秒`;
+    if (label) label.textContent = `⏰ ${Math.max(0, Math.ceil(session.timeLeft))}秒`;
     if (session.timeLeft <= 0 && !session.timedOut) {
       session.timedOut = true;
       session.showHint = true;
@@ -376,7 +376,7 @@ function viewPlay() {
     <div class="progress"><div style="width:${(session.idx) / total * 100}%"></div></div>
     ${state.settings.countdown ? `<div class="timer">
       <div id="timer-bar" style="width:${Math.max(0, session.timeLeft / duration * 100)}%"></div>
-      <span id="timer-label">⏱️ ${Math.max(0, Math.ceil(session.timeLeft))}秒</span></div>` : ''}
+      <span id="timer-label">⏰ ${Math.max(0, Math.ceil(session.timeLeft))}秒</span></div>` : ''}
     ${questionCard(q, `
       ${answerArea(q, session.values, session.active, session.selected)}
       ${session.showHint ? `<div class="hint-box">💡 ${py(q.hint)}</div>` : ''}
@@ -444,7 +444,7 @@ function submitAnswer() {
       state.fixedCount += 1;
     }
   }
-  session.feedback = { ok: true, message: `+${coins} 金币，连对 ${state.streak} 题！${py(q.explanation)}` };
+  session.feedback = { ok: true, message: `+${coins} 金币，连对 ${state.streak} 题！${q.explanation}` };
   awardBadges();
   save(); render();
 }
@@ -489,10 +489,10 @@ function viewLevelResult() {
       <h1>${py('通关啦！')}</h1>
       <div class="big-stars">${'⭐'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</div>
       <p>一次答对 ${session.firstRight}/${session.questions.length} 题</p>
-      <p>🪙 本关获得 ${session.coinsEarned + r.chest} 金币${r.firstClear ? `（含首通宝箱 🎁 +${r.chest}）` : ''}</p>
+      <p>💰 本关获得 ${session.coinsEarned + r.chest} 金币${r.firstClear ? `（含首通宝箱 🎁 +${r.chest}）` : ''}</p>
       <div class="actions center">
         <button class="btn ghost" data-action="start-level" data-id="${session.level.id}">再玩一次</button>
-        <button class="btn primary big" data-action="go" data-view="map">回地图 🗺️</button>
+        <button class="btn primary big" data-action="go" data-view="map">回地图 🧭</button>
       </div>
     </section>
   </main>`;
@@ -538,7 +538,7 @@ function viewMistakes() {
             <article class="card mistake">
               <div class="q-meta">
                 <span class="tag">${['', '一', '二', '三'][m.question.grade]}年级</span>
-                <span class="tag ${m.status === 'fixed' ? 'green' : 'red'}">${m.status === 'fixed' ? '✅ 已订正' : '⏳ 待订正'}</span>
+                <span class="tag ${m.status === 'fixed' ? 'green' : 'red'}">${m.status === 'fixed' ? '✅ 已订正' : '… 待订正'}</span>
                 <span class="tag light">错了 ${m.count} 次</span>
                 <span class="tag light">${new Date(m.updatedAt).toLocaleDateString()}</span>
               </div>
@@ -606,14 +606,14 @@ function startExam() {
     if (view !== 'examPlay') return;
     examSession.timeLeft -= 1;
     const label = document.getElementById('exam-timer');
-    if (label) label.textContent = `⏱️ ${fmtTime(Math.max(0, examSession.timeLeft))}`;
+    if (label) label.textContent = `⏰ ${fmtTime(Math.max(0, examSession.timeLeft))}`;
     if (examSession.timeLeft <= 0) {
       toast('⏰ 考试时间到，自动交卷。');
       submitExam();
     }
   }, 1000);
 }
-const fmtTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const fmtTime = (s) => { const t = Math.max(0, Math.round(Number(s) || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 
 function examQuestions() {
   return [...examSession.exam.questions, examSession.exam.bonus];
@@ -652,12 +652,12 @@ function viewExamPlay() {
   <main class="page">
     <div class="play-head">
       <strong>📝 ${esc(examSession.exam.title)}</strong>
-      <span id="exam-timer">⏱️ ${fmtTime(Math.max(0, examSession.timeLeft))}</span>
+      <span id="exam-timer">⏰ ${fmtTime(Math.max(0, examSession.timeLeft))}</span>
       <span>已答 ${qs.filter((qq, i) => isAnswered(qq, i)).length}/${qs.length}</span>
     </div>
     <div class="exam-layout">
       <aside class="card exam-nav">${nav}
-        <p class="note">🟩已答 · 🚩标记回看</p>
+        <p class="note">●已答 · 🚩标记回看</p>
       </aside>
       <div class="exam-main">
         <p class="sub">${esc(q.section)}（${q.score}分）· 第 ${idx + 1} 题</p>
@@ -736,7 +736,7 @@ function viewExamResult() {
       <h1>${esc(record.title)}成绩单</h1>
       <div class="score-big">${record.score}<small>分</small></div>
       <p>附加题 +${record.bonusScore} 分 · 答对 ${record.correct}/${record.total} 题 ·
-         用时 ${fmtTime(record.useSec)} · 🪙 +${coins} 金币</p>
+         用时 ${fmtTime(record.useSec)} · 💰 +${coins} 金币</p>
       <p class="sub">错题已经自动放进错题本啦。</p>
     </section>
     <section class="card">
@@ -782,12 +782,12 @@ function viewParent() {
     ? Math.round(state.exams.reduce((s, e) => s + e.score, 0) / state.exams.length) : 0;
   return `${header()}
   <main class="page">
-    <h1 class="page-title">👨‍👩‍👧 家长报告</h1>
+    <h1 class="page-title">👪 家长报告</h1>
     <section class="card">
       <h3>学习概览</h3>
       <div class="hero-stats">
-        <span>🏅 ${titleOf(state.stars)}</span><span>⭐ ${state.stars} 星</span>
-        <span>🪙 ${state.coins} 金币</span><span>🔥 最高连对 ${state.bestStreak}</span>
+        <span>★ ${titleOf(state.stars)}</span><span>⭐ ${state.stars} 星</span>
+        <span>💰 ${state.coins} 金币</span><span>🔥 最高连对 ${state.bestStreak}</span>
         <span>📅 连续打卡 ${state.checkin.streak} 天</span>
         <span>📕 待订正错题 ${pending.length} 道</span>
         <span>📝 试卷 ${state.exams.length} 套 · 平均 ${avg} 分</span>

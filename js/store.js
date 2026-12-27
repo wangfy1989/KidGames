@@ -5,19 +5,19 @@ export const BADGES = [
   { id: 'first-clear', name: '初次通关', icon: '🌟', desc: '第一次通关任意关卡' },
   { id: 'streak-5', name: '连对小达人', icon: '🔥', desc: '连续答对5题' },
   { id: 'streak-10', name: '连对小明星', icon: '💫', desc: '连续答对10题' },
-  { id: 'coins-100', name: '金币收藏家', icon: '🪙', desc: '累计获得100金币' },
+  { id: 'coins-100', name: '金币收藏家', icon: '💰', desc: '累计获得100金币' },
   { id: 'coins-500', name: '金币小富翁', icon: '💰', desc: '累计获得500金币' },
   { id: 'stars-10', name: '星星收集者', icon: '⭐', desc: '累计获得10颗星' },
   { id: 'stars-30', name: '星星大王', icon: '👑', desc: '累计获得30颗星' },
   { id: 'grade1-clear', name: '数字森林探险家', icon: '🌲', desc: '通关一年级全部关卡' },
-  { id: 'grade2-clear', name: '小镇集市小能手', icon: '🏘️', desc: '通关二年级全部关卡' },
+  { id: 'grade2-clear', name: '小镇集市小能手', icon: '🏠', desc: '通关二年级全部关卡' },
   { id: 'grade3-clear', name: '星球探险家', icon: '🚀', desc: '通关三年级全部关卡' },
-  { id: 'fix-1', name: '订正小能手', icon: '✏️', desc: '在错题本订正1道错题' },
-  { id: 'fix-10', name: '错题克星', icon: '🦸', desc: '在错题本订正10道错题' },
+  { id: 'fix-1', name: '订正小能手', icon: '✎', desc: '在错题本订正1道错题' },
+  { id: 'fix-10', name: '错题克星', icon: '🏅', desc: '在错题本订正10道错题' },
   { id: 'exam-1', name: '考试初体验', icon: '📝', desc: '完成第一套模拟试卷' },
   { id: 'exam-90', name: '考试小明星', icon: '🏆', desc: '模拟试卷得分90分以上' },
   { id: 'checkin-3', name: '坚持打卡', icon: '📅', desc: '连续打卡3天' },
-  { id: 'checkin-7', name: '一周全勤', icon: '🎖️', desc: '连续打卡7天' },
+  { id: 'checkin-7', name: '一周全勤', icon: '🏅', desc: '连续打卡7天' },
 ];
 
 const defaultState = () => ({
@@ -40,7 +40,24 @@ export function loadState() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return defaultState();
-    return { ...defaultState(), ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw);
+    const base = defaultState();
+    const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
+    const state = { ...base, ...parsed };
+    for (const k of ['coins', 'totalCoinsEarned', 'stars', 'streak', 'bestStreak', 'fixedCount']) {
+      state[k] = num(state[k]);
+    }
+    state.levels = parsed.levels && typeof parsed.levels === 'object' ? parsed.levels : {};
+    state.mastery = parsed.mastery && typeof parsed.mastery === 'object' ? parsed.mastery : {};
+    state.badges = Array.isArray(parsed.badges) ? parsed.badges : [];
+    state.mistakes = Array.isArray(parsed.mistakes)
+      ? parsed.mistakes.filter((m) => m && m.question && m.question.stem) : [];
+    state.exams = Array.isArray(parsed.exams)
+      ? parsed.exams.filter((e) => e && Number.isFinite(Number(e.score))) : [];
+    state.checkin = { ...base.checkin, ...(parsed.checkin || {}) };
+    state.checkin.streak = num(state.checkin.streak);
+    state.settings = { ...base.settings, ...(parsed.settings || {}) };
+    return state;
   } catch {
     return defaultState();
   }

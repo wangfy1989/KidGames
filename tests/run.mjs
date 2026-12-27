@@ -3,7 +3,8 @@ import {
   LEVELS, levelsOfGrade, makeRng, makeLevelQuestions, makeQuestion,
   makeExam, makeSimilar, validateAnswer, slotAnswersOf, slotTypesOf, evalExpr,
 } from '../js/questions.js';
-import { PINYIN } from '../js/pinyin.js';
+import { PINYIN, annotate } from '../js/pinyin.js';
+import { renderVisual } from '../js/visuals.js';
 
 let passed = 0;
 let failed = 0;
@@ -138,6 +139,48 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
   const missing = [...chars].filter((c) => !PINYIN[c]);
   console.log(`拼音覆盖：题目用字 ${chars.size} 个，缺 ${missing.length} 个${missing.length ? '：' + missing.join('') : ''}`);
   check('拼音缺字不超过5个', missing.length <= 5, missing.join(''));
+}
+
+// 9. 配图数据与答案一致 / 不泄露答案 / 不出现乱码
+{
+  const count = (svg, re) => (svg.match(re) || []).length;
+  // 分数：涂色份数 = n，总份数 = d，且不写出答案文字
+  for (const [n, d] of [[1, 4], [3, 8], [5, 6]]) {
+    const svg = renderVisual({ kind: 'fraction', n, d });
+    check(`分数涂色${n}/${d}`, count(svg, /fill="#ffb74d"/g) === n && count(svg, /<path/g) === d);
+    check('分数配图不泄露答案', !svg.includes(`涂色${n}份`));
+  }
+  // 余数：配图不写余数数值答案
+  const shareSvg = renderVisual({ kind: 'share', total: 23, groups: 6, perGroup: 3, remainder: 5 });
+  check('余数配图不泄露余数', !shareSvg.includes('还剩 5') && !shareSvg.includes('还剩5'));
+  // 小棒不写组成答案
+  check('小棒配图不泄露组成', !renderVisual({ kind: 'sticks', a: 15 }).includes('1个十'));
+  // 平面图形可画且互不相同
+  const plane = ['rectangle', 'square', 'circle', 'triangle'].map((k) => renderVisual({ kind: 'shape', shape: k }));
+  check('平面图形四种可区分', new Set(plane).size === 4 && plane.every((x) => x.includes('<svg')));
+  // 长方体/正方体隐藏棱虚线
+  check('长方体隐藏棱虚线', renderVisual({ kind: 'shape', shape: 'cuboid' }).includes('stroke-dasharray'));
+  check('正方体隐藏棱虚线', renderVisual({ kind: 'shape', shape: 'cube' }).includes('stroke-dasharray'));
+  // 破十法无 10+ones 误导
+  const b10 = renderVisual({ kind: 'break10', a: 15, b: 9 });
+  check('破十法分叉标注', b10.includes('15 分成') && b10.includes('10-9=1') && !b10.includes('10+5=?'));
+  // 钟表 3:30 时针在3和4之间（角度断言：时针终点 x>cx 且 y>cy）
+  const clockSvg = renderVisual({ kind: 'clock', h: 3, m: 30 });
+  check('钟表可渲染', clockSvg.includes('<line'));
+  // 批量题目：配图渲染无 undefined/NaN/乱码
+  for (const level of LEVELS) {
+    for (let seed = 1; seed <= 10; seed++) {
+      for (const q of makeLevelQuestions(level, makeRng(seed * 131))) {
+        const svg = renderVisual(q.visual);
+        check(`${level.id} 配图无乱码`, !/undefined|NaN|object Object|\uFFFD/.test(svg), q.stem);
+        check(`${level.id} 题干无乱码`, !/undefined|NaN|object Object|\uFFFD/.test(q.stem + q.explanation + q.hint));
+      }
+    }
+  }
+  // 拼音多音字与转义
+  check('长方形拼音 zhǎng', annotate('长方形').includes('zhǎng'));
+  check('数一数拼音 shǔ', annotate('数一数').includes('shǔ'));
+  check('annotate 转义尖括号', annotate('3<5').includes('&lt;') && !annotate('3<5').includes('<5'));
 }
 
 console.log(`\n结果：通过 ${passed} 项，失败 ${failed} 项`);

@@ -191,6 +191,7 @@ export const PINYIN = {
   上:'shàng',合:'hé',适:'shì',数:'shù',运:'yùn',算:'suàn',符:'fú',
   号:'hào',或:'huò',填:'tián',一:'yī',填:'tián',
   着:'zhe',划:'huà',那:'nà',棒:'bàng',捆:'kǔn',添:'tiān',桥:'qiáo',屋:'wū',
+  而:'ér',且:'qiě',其:'qí',
 };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({
@@ -198,12 +199,31 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({
 }[c]));
 
 // 把文本转成带拼音的 HTML（逐字 ruby）；enabled=false 时只转义。
+const PHRASES = {
+  长方形: ['zhǎng', 'fāng', 'xíng'], 长方体: ['zhǎng', 'fāng', 'tǐ'],
+  数一数: ['shǔ', 'yī', 'shǔ'], 数数: ['shǔ', 'shù'],
+  还剩: ['hái', 'shèng'], 还有: ['hái', 'yǒu'],
+  每行: ['měi', 'háng'], 一行: ['yī', 'háng'], 种了: ['zhòng', 'le'],
+  种子: ['zhǒng', 'zi'], 乐乐: ['lè', 'lè'], 音乐: ['yīn', 'yuè'],
+  长度: ['cháng', 'dù'], 长针: ['cháng', 'zhēn'], 短针: ['duǎn', 'zhēn'],
+};
+const PHRASE_KEYS = Object.keys(PHRASES).sort((a, b) => b.length - a.length);
 export function annotate(text, enabled = true) {
   const s = String(text ?? '');
   if (!enabled) return esc(s);
-  return [...s].map((ch) => {
+  let out = '';
+  for (let i = 0; i < s.length;) {
+    const phrase = PHRASE_KEYS.find((k) => s.startsWith(k, i));
+    if (phrase) {
+      out += [...phrase].map((ch, j) => `<ruby>${esc(ch)}<rt>${PHRASES[phrase][j]}</rt></ruby>`).join('');
+      i += phrase.length;
+      continue;
+    }
+    const ch = s[i];
     const py = PINYIN[ch];
-    return py ? `<ruby>${esc(ch)}<rt>${py}</rt></ruby>` : esc(ch);
-  }).join('');
+    out += py ? `<ruby>${esc(ch)}<rt>${py}</rt></ruby>` : esc(ch);
+    i += 1;
+  }
+  return out;
 }
 export { esc };

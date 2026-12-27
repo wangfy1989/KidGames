@@ -3,34 +3,34 @@
 
 export const GRADES = [
   { grade: 1, world: '数字森林', emoji: '🌲', color: '#43a047' },
-  { grade: 2, world: '小镇集市', emoji: '🏘️', color: '#fb8c00' },
+  { grade: 2, world: '小镇集市', emoji: '🏠', color: '#fb8c00' },
   { grade: 3, world: '星球探险', emoji: '🚀', color: '#5e35b1' },
 ];
 
 export const LEVELS = [
   // 一年级（与原型一致的 8 关顺序；旧 id 尽量保留以兼容已有进度）
   { id: 'g1-basic', grade: 1, topic: 'basic10', name: '苹果小屋', knowledge: '0~9的认识和加减法', icon: '🍎', desc: '10以内加减法' },
-  { id: 'g1-shapes', grade: 1, topic: 'shapes', name: '图形树洞', knowledge: '认识图形', icon: '🧱', desc: '长方体、正方体、圆柱、球' },
-  { id: 'g1-make10', grade: 1, topic: 'make10', name: '凑十桥', knowledge: '凑十法', icon: '🌉', desc: '凑成10再加' },
+  { id: 'g1-shapes', grade: 1, topic: 'shapes', name: '图形树洞', knowledge: '认识图形', icon: '⬜', desc: '长方体、正方体、圆柱、球' },
+  { id: 'g1-make10', grade: 1, topic: 'make10', name: '凑十桥', knowledge: '凑十法', icon: '🌈', desc: '凑成10再加' },
   { id: 'g1-teen', grade: 1, topic: 'teen', name: '小树屋', knowledge: '认识11~19', icon: '🏠', desc: '1个十和几个一' },
-  { id: 'g1-add20', grade: 1, topic: 'add20', name: '瀑布跳台', knowledge: '20以内进位加法', icon: '💦', desc: '凑十法进位' },
-  { id: 'g1-sub20', grade: 1, topic: 'sub20', name: '松鼠粮仓', knowledge: '20以内退位减法', icon: '🐿️', desc: '破十法' },
+  { id: 'g1-add20', grade: 1, topic: 'add20', name: '瀑布跳台', knowledge: '20以内进位加法', icon: '💧', desc: '凑十法进位' },
+  { id: 'g1-sub20', grade: 1, topic: 'sub20', name: '松鼠粮仓', knowledge: '20以内退位减法', icon: '🐿', desc: '破十法' },
   { id: 'g1-calc100', grade: 1, topic: 'calc100', name: '百果园', knowledge: '100以内加减法', icon: '🍇', desc: '两位数加减' },
-  { id: 'g1-money', grade: 1, topic: 'money', name: '森林小卖部', knowledge: '认识人民币', icon: '🪙', desc: '元、角、分' },
+  { id: 'g1-money', grade: 1, topic: 'money', name: '森林小卖部', knowledge: '认识人民币', icon: '💰', desc: '元、角、分' },
   // 二年级
   { id: 'g2-mul', grade: 2, topic: 'mul', name: '糖果铺子', knowledge: '表内乘法', icon: '🍬', desc: '乘法口诀' },
   { id: 'g2-div', grade: 2, topic: 'div', name: '平均分蛋糕', knowledge: '表内除法', icon: '🍰', desc: '平均分' },
   { id: 'g2-rem', grade: 2, topic: 'remainder', name: '装袋小能手', knowledge: '有余数的除法', icon: '🎒', desc: '余数要比除数小' },
-  { id: 'g2-calc', grade: 2, topic: 'calc2', name: '集市账本', knowledge: '两位数加减两位数', icon: '🧾', desc: '进位与退位' },
-  { id: 'g2-time', grade: 2, topic: 'time', name: '钟楼小镇', knowledge: '时、分、秒', icon: '🕰️', desc: '认识时间' },
+  { id: 'g2-calc', grade: 2, topic: 'calc2', name: '集市账本', knowledge: '两位数加减两位数', icon: '📄', desc: '进位与退位' },
+  { id: 'g2-time', grade: 2, topic: 'time', name: '钟楼小镇', knowledge: '时、分、秒', icon: '⏰', desc: '认识时间' },
   { id: 'g2-length', grade: 2, topic: 'length', name: '量一量工坊', knowledge: '分米、厘米和毫米', icon: '📏', desc: '长度单位' },
-  { id: 'g2-angle', grade: 2, topic: 'angle', name: '方向与角', knowledge: '角的初步认识', icon: '🧭', desc: '直角、锐角、钝角' },
+  { id: 'g2-angle', grade: 2, topic: 'angle', name: '方向与角', knowledge: '角的初步认识', icon: '📐', desc: '直角、锐角、钝角' },
   // 三年级
-  { id: 'g3-mixed', grade: 3, topic: 'mixed', name: '运算指挥舱', knowledge: '混合运算', icon: '🛰️', desc: '先算什么' },
+  { id: 'g3-mixed', grade: 3, topic: 'mixed', name: '运算指挥舱', knowledge: '混合运算', icon: '⭐', desc: '先算什么' },
   { id: 'g3-mulbig', grade: 3, topic: 'mulbig', name: '星际货运', knowledge: '两、三位数乘一位数', icon: '📦', desc: '笔算乘法' },
-  { id: 'g3-divbig', grade: 3, topic: 'divbig', name: '分发补给', knowledge: '两、三位数除以一位数', icon: '🛸', desc: '笔算除法' },
+  { id: 'g3-divbig', grade: 3, topic: 'divbig', name: '分发补给', knowledge: '两、三位数除以一位数', icon: '🚀', desc: '笔算除法' },
   { id: 'g3-mul22', grade: 3, topic: 'mul22', name: '太阳能农场', knowledge: '两位数乘两位数', icon: '☀️', desc: '点阵帮忙' },
-  { id: 'g3-geo', grade: 3, topic: 'geo3', name: '基地围栏', knowledge: '长方形和正方形的周长与面积', icon: '🏗️', desc: '周长和面积' },
+  { id: 'g3-geo', grade: 3, topic: 'geo3', name: '基地围栏', knowledge: '长方形和正方形的周长与面积', icon: '🏠', desc: '周长和面积' },
   { id: 'g3-frac', grade: 3, topic: 'fraction', name: '披萨星球', knowledge: '分数的初步认识', icon: '🍕', desc: '几分之一和几分之几' },
   { id: 'g3-dec', grade: 3, topic: 'decimal', name: '星际超市', knowledge: '小数的初步认识', icon: '🛒', desc: '小数加减' },
 ];
@@ -271,7 +271,7 @@ function arithCore(rng, topic) {
     case 'word1': {
       if (rng() < 0.5) {
         const a = ri(rng, 7, 15); const b = ri(rng, 4, 12);
-        return { a, op: '+', b, result: a + b, visual: { kind: 'dots', a, b },
+        return { a, op: '+', b, result: a + b, visual: { kind: 'dots', a, b, mode: 'add' },
           word: `左边有${a}${unit}${item}，右边有${b}${unit}，一共有多少${unit}？`,
           explain: `把两部分合起来，用加法：${a}+${b}=${a + b}。`, hint: '求一共，用加法。' };
       }
@@ -308,7 +308,7 @@ function arithCore(rng, topic) {
     case 'mulbig': {
       const a = rng() < 0.5 ? ri(rng, 23, 98) : ri(rng, 123, 486);
       const b = ri(rng, 3, 9);
-      return { a, op: '×', b, result: a * b, visual: { kind: 'array', rows: b, cols: Math.min(a, 12), label: `${b}组，每组${a}` },
+      return { a, op: '×', b, result: a * b, visual: { kind: 'array', schematic: true, label: `${b}组，每组${a}个（示意图）` },
         word: `每箱装${a}个零件，${b}箱一共装多少个？`,
         explain: `从个位乘起，哪一位满几十就向前一位进几，${a}×${b}=${a * b}。`,
         hint: '从个位开始乘，别忘了进位。' };
@@ -316,14 +316,14 @@ function arithCore(rng, topic) {
     case 'divbig': {
       const b = ri(rng, 3, 9); const q = rng() < 0.5 ? ri(rng, 12, 48) : ri(rng, 102, 326);
       const a = b * q;
-      return { a, op: '÷', b, result: q, visual: { kind: 'share', total: Math.min(a, 60), groups: b, label: `${a}平均分成${b}份` },
+      return { a, op: '÷', b, result: q, visual: { kind: 'share', schematic: true, total: a, groups: b, label: `平均分成${b}份（示意图）` },
         word: `把${a}本书平均放到${b}个书架上，每个书架放多少本？`,
         explain: `从最高位除起，除到哪一位商就写在哪一位上面，${a}÷${b}=${q}。`,
         hint: '从最高位开始除。' };
     }
     case 'mul22': {
       const a = ri(rng, 12, 49); const b = ri(rng, 12, 39);
-      return { a, op: '×', b, result: a * b, visual: { kind: 'array', rows: Math.min(b, 10), cols: Math.min(a, 12), label: `${a}×${b}` },
+      return { a, op: '×', b, result: a * b, visual: { kind: 'array', schematic: true, label: `每行${a}棵，种${b}行（示意图）` },
         word: `一块菜地每行种${a}棵白菜，种了${b}行，一共种了多少棵？`,
         explain: `先用${b}个位上的数乘${a}，再用${b}十位上的数乘${a}，最后把两次结果相加，${a}×${b}=${a * b}。`,
         hint: '把第二个乘数拆成整十数和一位数分别乘。' };
@@ -456,29 +456,35 @@ function specialQuestion(level, type, rng) {
 
   if (topic === 'shapes') {
     const shapes = [
-      { key: 'cuboid', name: '长方体' }, { key: 'cube', name: '正方体' },
-      { key: 'cylinder', name: '圆柱' }, { key: 'sphere', name: '球' },
+      { key: 'cuboid', name: '长方体', ex: '长方体像一块砖，相对的面一样大，有6个面。' },
+      { key: 'cube', name: '正方体', ex: '正方体的6个面都是同样大的正方形。' },
+      { key: 'cylinder', name: '圆柱', ex: '圆柱上下两个面是圆，侧面是弯曲的。' },
+      { key: 'sphere', name: '球', ex: '球没有平面，可以向任意方向滚动。' },
+      { key: 'rectangle', name: '长方形', ex: '长方形有4条边，对边相等，4个角都是直角。' },
+      { key: 'square', name: '正方形', ex: '正方形4条边都相等，4个角都是直角。' },
+      { key: 'circle', name: '圆', ex: '圆是弯曲的边围成的，没有角。' },
+      { key: 'triangle', name: '三角形', ex: '三角形有3条边和3个角。' },
     ];
     const s = pick(rng, shapes);
     if (type === 'choice') {
+      const others = shuffle(rng, shapes.filter((x) => x.key !== s.key)).slice(0, 3);
       return { ...base, type, visual: { kind: 'shape', shape: s.key },
-        stem: '这个立体图形是什么？',
-        options: shuffle(rng, shapes.map((x) => x.name)), answer: s.name, answerText: s.name,
-        explanation: s.key === 'cuboid' ? '长方体像一块砖，相对的面一样大，有6个面。'
-          : s.key === 'cube' ? '正方体的6个面都是同样大的正方形。'
-          : s.key === 'cylinder' ? '圆柱上下两个面是圆，侧面是弯曲的。'
-          : '球没有平面，可以向任意方向滚动。',
-        hint: '看看它的面是平的还是弯的。' };
+        stem: '这个图形是什么？',
+        options: shuffle(rng, [s, ...others].map((x) => x.name)), answer: s.name, answerText: s.name,
+        explanation: s.ex,
+        hint: '数一数边和角，看看面是平的还是弯的。' };
     }
     if (type === 'fillNumber') {
       const q = pick(rng, [
-        { stem: '长方体有□个面。', ans: 6, ex: '长方体有上、下、前、后、左、右6个面。' },
-        { stem: '正方体有□条棱。', ans: 12, ex: '正方体有12条棱，每条棱一样长。' },
-        { stem: '长方体有□个顶点。', ans: 8, ex: '长方体有8个顶点。' },
+        { stem: '长方体有□个面。', ans: 6, shape: 'cuboid', ex: '长方体有上、下、前、后、左、右6个面。' },
+        { stem: '正方体有□条棱。', ans: 12, shape: 'cube', ex: '正方体有12条棱，每条棱一样长。' },
+        { stem: '长方体有□个顶点。', ans: 8, shape: 'cuboid', ex: '长方体有8个顶点。' },
+        { stem: '三角形有□条边。', ans: 3, shape: 'triangle', ex: '三角形有3条边。' },
+        { stem: '正方形有□条边。', ans: 4, shape: 'square', ex: '正方形有4条边，而且都相等。' },
       ]);
       const parts = q.stem.split('□').flatMap((t, i, arr) =>
         i < arr.length - 1 ? [{ t }, { slot: 'number', answer: String(q.ans) }] : [{ t }]);
-      return { ...base, type: 'fill', subtype: 'fillNumber', visual: { kind: 'shape', shape: 'cuboid' },
+      return { ...base, type: 'fill', subtype: 'fillNumber', visual: { kind: 'shape', shape: q.shape },
         stem: '填一填。', parts, answerText: q.stem.replace('□', q.ans),
         explanation: q.ex, hint: '数一数面、棱或顶点。' };
     }
@@ -613,7 +619,7 @@ function specialQuestion(level, type, rng) {
         explanation: '1分米=10厘米，比9厘米长。', hint: '先把分米换成厘米。' };
     }
     const a = ri(rng, 25, 60); const b = ri(rng, 12, 35);
-    return fromCore(level, { a, op: '+', b, result: a + b, visual: { kind: 'ruler', cm: 10 },
+    return fromCore(level, { a, op: '+', b, result: a + b, visual: { kind: 'ruler', cm: 5 },
       word: `一根绳子长${a}厘米，另一根长${b}厘米，接起来一共长多少厘米？`,
       explain: `把两段长度合起来：${a}+${b}=${a + b}厘米。`, hint: '求一共，用加法。' }, 'equation', rng);
   }
@@ -644,18 +650,19 @@ function specialQuestion(level, type, rng) {
         explanation: '锐角比90度的直角小。', hint: '锐角比直角大还是小？' };
     }
     const a = pick(rng, [30, 40, 45, 60]); const b = 90 - a;
-    return fromCore(level, { a, op: '+', b, result: 90, visual: { kind: 'angle', deg: 90 },
-      word: `两个角拼成一个直角，一个是${a}度，另一个角和它合起来是直角。已知另一个是${b}度，两个角一共多少度？`,
-      explain: `${a}+${b}=90度，正好是一个直角。`, hint: '把两个角的度数加起来。' }, 'equation', rng);
+    return fromCore(level, { a: 90, op: '-', b: a, result: b, visual: { kind: 'angle', deg: a },
+      word: `两个角拼成一个直角，其中一个是${a}度，另一个是多少度？`,
+      explain: `直角是90度，90-${a}=${b}度。`, hint: '用直角的90度减去已知的角。' }, 'equation', rng);
   }
 
   if (topic === 'mixed') {
     const a = ri(rng, 3, 9); const b = ri(rng, 2, 8); const c = ri(rng, 5, 30);
+    const sub = (c % (a * b)) || ri(rng, 1, a * b - 1);
     const form = rng() < 0.5
       ? { expr: `${c}+${a}×${b}`, result: c + a * b, first: `${a}×${b}=${a * b}`,
           slots: [c, '+', a, '×', b], word: `${name}有${c}元零花钱，又帮妈妈买了${a}支笔，每支${b}元。零花钱和买笔花的钱一共是多少元？列综合算式算一算。` }
-      : { expr: `${a}×${b}-${c % (a * b)}`, result: a * b - (c % (a * b)), first: `${a}×${b}=${a * b}`,
-          slots: [a, '×', b, '-', c % (a * b)], word: `每盒有${b}个零件，${a}盒一共有多少个？用掉${c % (a * b)}个后还剩多少个？` };
+      : { expr: `${a}×${b}-${sub}`, result: a * b - sub, first: `${a}×${b}=${a * b}`,
+          slots: [a, '×', b, '-', sub], word: `每盒有${b}个零件，${a}盒一共有多少个？用掉${sub}个后还剩多少个？` };
     if (type === 'choice') {
       const opts = new Set([form.result]);
       while (opts.size < 4) opts.add(form.result + pick(rng, [-8, -3, 3, 8, 10]));
@@ -694,7 +701,7 @@ function specialQuestion(level, type, rng) {
   }
 
   if (topic === 'geo3') {
-    const w = ri(rng, 4, 12); const h = ri(rng, 3, 9);
+    const w = ri(rng, 6, 12); const h = ri(rng, 3, Math.min(9, w - 1));
     const per = (w + h) * 2; const area = w * h;
     if (type === 'choice') {
       const opts = new Set([area]);
