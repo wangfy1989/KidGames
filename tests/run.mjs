@@ -242,7 +242,14 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
   check('✔ 粒子生成', app.includes('celebrate-particle') && app.includes('length: 14'));
   check('答对同步触发 overlay+音效', app.includes('showCorrectOverlay();') && app.includes("playSound('correct')"));
   check('overlay append 到 body', app.includes('document.body.appendChild(overlay)'));
-  check('overlay 约1.4秒移除', app.includes('setTimeout(() => overlay.remove(), 1400)'));
+  check('中央大√停留800ms', app.includes('const CHECK_HOLD_MS = 800') && app.includes('setTimeout(fly, CHECK_HOLD_MS)'));
+  check('缩小飞向气泡700ms', app.includes('const CHECK_FLY_MS = 700') && app.includes("easing: 'ease-in-out'"));
+  check('FLIP落点计算', app.includes("document.querySelector('.check-landing')") && app.includes('getBoundingClientRect()') && app.includes('endScale'));
+  check('飞行弧线中点', app.includes('dy * 0.5 - 70'));
+  check('落定显示气泡小✔', app.includes('landCheckBadge') && app.includes("classList.add('landed')") && app.includes('checkLanded'));
+  check('气泡预留落点占位', app.includes('class="check-landing'));
+  check('气泡不在视口先滚动', app.includes('scrollIntoView'));
+  check('减少动态直接落定', app.includes('prefers-reduced-motion: reduce') && app.includes('setTimeout(landCheckBadge, 0)'));
   check('试卷答题不逐题弹✔',
     app.includes("questionCard(q, { answer: answerArea(q, ans.values || [], ans.active || 0, ans.selected || '') })"));
   check('成绩单保留对勾徽章', app.includes('class="result-check"'));
@@ -254,13 +261,15 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
     ['对勾画完', '@keyframes check-draw'],
     ['粒子散开', '@keyframes celebrate-burst'],
     ['不挡点击', 'pointer-events: none'],
-    ['约1.4秒淡出', 'celebrate-out 0.25s ease-in 1.15s forwards'],
+    ['落点36px占位', 'width: 36px; height: 36px'],
+    ['落点落定轻弹', '@keyframes landing-pop'],
+    ['落点飞入前隐藏', '.check-landing {'],['落点landed显示', '.check-landing.landed { opacity: 1;'],
     ['overlay固定定位最高层', 'position: fixed; inset: 0; z-index: 9999'],
-    ['徽章160px', 'width: 160px; height: 160px'],
+    ['徽章180px', 'width: 180px; height: 180px'],
     ['减少动态降级', '@media (prefers-reduced-motion: reduce)'],
     ['静态✔完整显示', 'stroke-dashoffset: 0'],
   ]) check(`✔动画 ${name}`, css.includes(needle), needle);
-  check('SW缓存版本 v6', sw.includes("const CACHE = 'kidgames-v6'"));
+  check('SW缓存版本 v7', sw.includes("const CACHE = 'kidgames-v7'"));
   // 音效与版本
   for (const [name, needle] of [
     ['WebAudio合成', 'window.AudioContext || window.webkitAudioContext'],
@@ -269,7 +278,7 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
     ['答错温和低音', "playSound('wrong')"], ['按键轻响', "playSound('click')"],
     ['金币声', "playSound('coin')"], ['通关旋律', "playSound('levelup')"],
     ['音效开关按钮', 'data-action="toggle-sound"'],
-    ['版本号显示', "APP_VERSION = 'v6 · 2026-12-27'"],
+    ['版本号显示', "APP_VERSION = 'v7 · 2026-12-27'"],
     ['页脚版本号', 'class="app-version"'],
     ['SW更新自动刷新', 'controllerchange'],
     ['刷新防死循环', 'kidgames-sw-reloaded'],

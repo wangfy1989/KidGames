@@ -344,22 +344,20 @@ h1, h2, h3 { line-height: 1.55; margin-top: 0; }
   position: fixed; inset: 0; z-index: 9999;
   display: flex; align-items: center; justify-content: center;
   pointer-events: none;
-  animation: celebrate-out 0.25s ease-in 1.15s forwards;
 }
 .app-version {
   text-align: center; color: var(--ink-soft); font-size: 13px;
   padding: 18px 0 26px; opacity: 0.75;
 }
 .celebrate-badge {
-  width: 160px; height: 160px; border-radius: 50%;
+  width: 180px; height: 180px; border-radius: 50%;
   background: radial-gradient(circle at 32% 28%, #7cc98a, var(--grass) 62%, #3f9250);
   border: 7px solid #fff;
   box-shadow: 0 16px 36px rgba(63, 146, 80, 0.42), 0 0 0 6px rgba(88, 179, 104, 0.22);
   display: flex; align-items: center; justify-content: center;
-  transform: translateY(-4%);
   animation: celebrate-pop 0.58s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
-.correct-overlay .check-svg { width: 102px; height: 102px; }
+.correct-overlay .check-svg { width: 114px; height: 114px; }
 .check-svg { width: 88px; height: 88px; overflow: visible; }
 .check-path {
   stroke-dasharray: 64;
@@ -379,9 +377,9 @@ h1, h2, h3 { line-height: 1.55; margin-top: 0; }
 .celebrate-particle.dot { border-radius: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; }
 .celebrate-particle.ribbon { width: 9px; height: 20px; margin: -10px 0 0 -4px; border-radius: 3px; }
 @keyframes celebrate-pop {
-  0% { transform: translateY(-4%) scale(0); }
-  60% { transform: translateY(-4%) scale(1.15); }
-  100% { transform: translateY(-4%) scale(1); }
+  0% { transform: scale(0); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
 }
 @keyframes check-draw { to { stroke-dashoffset: 0; } }
 @keyframes celebrate-burst {
@@ -390,6 +388,22 @@ h1, h2, h3 { line-height: 1.55; margin-top: 0; }
   100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1.05); }
 }
 @keyframes celebrate-out { to { opacity: 0; visibility: hidden; } }
+/* 气泡内小✔落点：预留36px占位防文字跳动，飞入落定后显示并轻弹 */
+.check-landing {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 50%; vertical-align: -8px;
+  margin-right: 8px; opacity: 0; transform: scale(0.5);
+  background: radial-gradient(circle at 32% 28%, #7cc98a, var(--grass) 62%, #3f9250);
+  border: 3px solid #fff; box-shadow: 0 4px 10px rgba(63, 146, 80, 0.35);
+}
+.check-landing svg { width: 22px; height: 22px; }
+.check-landing.landed { opacity: 1; animation: landing-pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes landing-pop {
+  0% { transform: scale(0.6); }
+  55% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
 
 /* 成绩单对勾徽章（静态保留，不逐题弹） */
 .result-check {
@@ -428,11 +442,12 @@ h1, h2, h3 { line-height: 1.55; margin-top: 0; }
   .check-path { animation: none; stroke-dashoffset: 0; }
   .celebrate-particle { display: none; animation: none; }
   .result-check { animation: none; }
+  .check-landing { opacity: 1; transform: none; animation: none; }
   .fox-row.shake .fox-face, .fox-row.happy .fox-face { animation: none; }
 }
 @media (max-width: 640px) {
-  .celebrate-badge { width: 132px; height: 132px; }
-  .celebrate-badge .check-svg { width: 84px; height: 84px; }
+  .celebrate-badge { width: 150px; height: 150px; }
+  .celebrate-badge .check-svg { width: 96px; height: 96px; }
 }
 
 .actions { display: flex; gap: 14px; margin-top: 20px; flex-wrap: wrap; align-items: center; }

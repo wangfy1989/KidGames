@@ -39,7 +39,7 @@ let mistakeFilter = { grade: 'all', status: 'pending', type: 'all' };
 let examSetup = { grade: 1, scope: 'all', mode: 'quiz' };
 let toastTimer = null;
 
-const APP_VERSION = 'v6 · 2026-12-27';
+const APP_VERSION = 'v7 · 2026-12-27';
 const py = (t) => annotate(t, state.settings.pinyin);
 const save = () => saveState(state);
 
@@ -236,13 +236,53 @@ function correctCelebration() {
   </div>`;
 }
 
+// 时序：中央大√停留 800ms → 缩小飞向气泡落点 700ms → 落定显示气泡小✔
+const CHECK_HOLD_MS = 800;
+const CHECK_FLY_MS = 700;
+
+function landCheckBadge() {
+  if (session?.feedback?.ok) session.feedback.checkLanded = true;
+  document.querySelector('.check-landing')?.classList.add('landed');
+}
+
 function showCorrectOverlay() {
   document.querySelectorAll('.correct-overlay').forEach((el) => el.remove());
+  // 减少动态：不飞，直接在气泡里显示小✔
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    setTimeout(landCheckBadge, 0);
+    return;
+  }
   const holder = document.createElement('div');
   holder.innerHTML = correctCelebration();
   const overlay = holder.firstElementChild;
   document.body.appendChild(overlay);
-  setTimeout(() => overlay.remove(), 1400);
+  const badge = overlay.querySelector('.celebrate-badge');
+
+  const fly = () => {
+    const landing = document.querySelector('.check-landing');
+    if (!landing || !badge.isConnected) { landCheckBadge(); overlay.remove(); return; }
+    // 气泡不在视口内时先平滑滚过去，再重新计算落点
+    const lr0 = landing.getBoundingClientRect();
+    if (lr0.bottom < 0 || lr0.top > window.innerHeight) {
+      landing.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(fly, 380);
+      return;
+    }
+    const br = badge.getBoundingClientRect();
+    const lr = landing.getBoundingClientRect();
+    const dx = (lr.left + lr.width / 2) - (br.left + br.width / 2);
+    const dy = (lr.top + lr.height / 2) - (br.top + br.height / 2);
+    const endScale = lr.width / br.width; // 180px → 约36px
+    badge.style.animation = 'none'; // 结束入场动画，交给飞行 transform
+    badge.animate([
+      { transform: 'translate(0, 0) scale(1)' },
+      // 中点抬高形成弧线
+      { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 70}px) scale(${(1 + endScale) / 2})`, offset: 0.55 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${endScale})` },
+    ], { duration: CHECK_FLY_MS, easing: 'ease-in-out', fill: 'forwards' });
+    setTimeout(() => { landCheckBadge(); overlay.remove(); }, CHECK_FLY_MS);
+  };
+  setTimeout(fly, CHECK_HOLD_MS);
 }
 
 function questionCard(q, parts = {}) {
@@ -492,7 +532,7 @@ function viewPlay() {
     : session.mode === 'mistake' ? '📕 <span class="level-name">重练错题</span>' : '📕 <span class="level-name">练同类题</span>';
   const bubble = fb
     ? (fb.ok
-      ? `<p>🎉 ${py('答对啦，你真棒！')}</p><p class="explain">${py(fb.message)}</p>`
+      ? `<p><span class="check-landing ${fb.checkLanded ? 'landed' : ''}" aria-hidden="true"><svg viewBox="0 0 100 100" focusable="false"><path d="M28 53 L44 69 L74 34" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${py('答对啦，你真棒！')}</p><p class="explain">${py(fb.message)}</p>`
       : `<p>🤔 ${py(fb.message)}</p><p class="explain">${py(q.explanation)}</p>`)
     : `<p>${py(ENCOURAGE[Math.min(session.idx, ENCOURAGE.length - 1)])}</p>`;
   const coins = session.mode === 'level' ? 10 : 5;
