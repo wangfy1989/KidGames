@@ -166,8 +166,30 @@ function promptAndDisplay(q) {
 
 const TYPE_LABEL = { choice: '选择题', fill: '填空题', equation: '列算式' };
 
+// 答对庆祝：绿色圆形徽章 + SVG 白色 ✔ 一笔画 + 星星/彩带粒子散开（纯装饰，不挡点击）
+function correctCelebration() {
+  const colors = ['#ffc93c', '#ff7a45', '#4dabf7', '#58b368', '#ff8fab', '#9775fa'];
+  const particles = Array.from({ length: 14 }, (_, i) => {
+    const angle = (i / 14) * Math.PI * 2 + (i % 2 ? 0.18 : -0.1);
+    const dist = 104 + (i % 3) * 26;
+    const x = Math.round(Math.cos(angle) * dist);
+    const y = Math.round(Math.sin(angle) * dist * 0.82);
+    const shape = i % 3 === 0 ? 'star' : i % 3 === 1 ? 'dot' : 'ribbon';
+    return `<span class="celebrate-particle ${shape}" style="--x:${x}px;--y:${y}px;--r:${i * 47}deg;--c:${colors[i % colors.length]};--d:${(i % 4) * 0.045}s"></span>`;
+  }).join('');
+  return `<div class="correct-celebration" aria-hidden="true">
+    <div class="celebrate-badge">
+      <svg class="check-svg" viewBox="0 0 100 100" focusable="false">
+        <path class="check-path" d="M28 53 L44 69 L74 34" fill="none" stroke="#fff"
+          stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    ${particles}
+  </div>`;
+}
+
 function questionCard(q, parts = {}) {
-  const { answer = '', hint = '', feedback = '', actions = '', coins = null } = parts;
+  const { answer = '', hint = '', feedback = '', actions = '', coins = null, celebrate = false } = parts;
   const { prompt, display, displayLong } = promptAndDisplay(q);
   const visual = renderVisual(q.visual);
   return `<section class="card question-card">
@@ -181,12 +203,13 @@ function questionCard(q, parts = {}) {
     ${hint}
     ${feedback}
     ${actions}
+    ${celebrate ? correctCelebration() : ''}
   </section>`;
 }
 
 // 小狐狸算算气泡（鼓励 / 讲解）
-function foxBubble(html) {
-  return `<div class="fox-row">
+function foxBubble(html, mood = '') {
+  return `<div class="fox-row ${mood}">
     <span class="fox-face" aria-hidden="true">🦊</span>
     <div class="speech">${html}</div>
   </div>`;
@@ -427,13 +450,14 @@ function viewPlay() {
       <button class="chip-btn ${state.settings.countdown ? 'on' : ''}" data-action="toggle-countdown" title="倒计时开关">⏰</button>
       <span class="play-count">第 ${session.idx + 1}/${total} 题</span>
     </div>
-    ${foxBubble(bubble)}
+    ${foxBubble(bubble, fb ? (fb.ok ? 'happy' : 'shake') : '')}
     ${state.settings.countdown ? `<div class="timer-row">
       <div class="timer-track"><div id="timer-bar" class="${session.timeLeft < 10 ? 'low' : ''}" style="width:${Math.max(0, session.timeLeft / duration * 100)}%"></div></div>
       <span class="timer-label ${session.timeLeft < 10 ? 'low' : ''}" id="timer-label">⏰ ${Math.max(0, Math.ceil(session.timeLeft))}秒</span>
     </div>` : ''}
     ${questionCard(q, {
       coins,
+      celebrate: !!fb?.ok,
       answer: answerArea(q, session.values, session.active, session.selected),
       hint: session.showHint ? `<div class="hint-box">💡 ${py(q.hint)}</div>` : '',
       actions: `<div class="actions center">
@@ -785,6 +809,12 @@ function viewExamResult() {
   return `${header()}
   <main class="page narrow">
     <section class="card result">
+      ${record.score >= 60 ? `<div class="result-check" aria-hidden="true">
+        <svg class="check-svg" viewBox="0 0 100 100" focusable="false">
+          <path class="check-path" d="M28 53 L44 69 L74 34" fill="none" stroke="#fff"
+            stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>` : ''}
       <div class="result-fox">${record.score >= 90 ? '🦊🏆' : record.score >= 60 ? '🦊🎉' : '🦊💪'}</div>
       <h1>${esc(record.title)}成绩单</h1>
       <div class="score-big">${record.score}<small>分</small></div>

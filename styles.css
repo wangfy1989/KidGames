@@ -236,7 +236,7 @@ h1, h2, h3 { line-height: 1.55; margin-top: 0; }
 }
 .timer-label.low { color: #e03131; }
 
-.question-card { padding: 28px 26px 24px; border-radius: 32px; text-align: center; }
+.question-card { position: relative; padding: 28px 26px 24px; border-radius: 32px; text-align: center; }
 .q-meta { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 10px; }
 .tag {
   background: #e6f4ea; color: #2b7a3d; border-radius: 999px;
@@ -338,6 +338,97 @@ h1, h2, h3 { line-height: 1.55; margin-top: 0; }
 .feedback.bad { background: #fff4ec; border: 2px solid #ffa07a; }
 .feedback p { margin: 4px 0; }
 .explain { color: var(--ink-soft); }
+
+/* ---------- 答对 ✔ 庆祝动画 ---------- */
+.correct-celebration {
+  position: absolute; inset: 0; z-index: 6;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+  animation: celebrate-out 0.25s ease-in 0.92s forwards;
+}
+.celebrate-badge {
+  width: 138px; height: 138px; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #7cc98a, var(--grass) 62%, #3f9250);
+  border: 7px solid #fff;
+  box-shadow: 0 16px 36px rgba(63, 146, 80, 0.42), 0 0 0 6px rgba(88, 179, 104, 0.22);
+  display: flex; align-items: center; justify-content: center;
+  transform: translateY(-4%);
+  animation: celebrate-pop 0.58s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.check-svg { width: 88px; height: 88px; overflow: visible; }
+.check-path {
+  stroke-dasharray: 64;
+  stroke-dashoffset: 64;
+  animation: check-draw 0.48s ease-out 0.22s forwards;
+  filter: drop-shadow(0 3px 0 rgba(43, 122, 61, 0.35));
+}
+.celebrate-particle {
+  position: absolute; left: 50%; top: 48%;
+  width: 16px; height: 16px; margin: -8px 0 0 -8px;
+  background: var(--c); opacity: 0;
+  animation: celebrate-burst 0.85s cubic-bezier(0.17, 0.67, 0.35, 1) var(--d) forwards;
+}
+.celebrate-particle.star {
+  clip-path: polygon(50% 0, 62% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 38% 35%);
+}
+.celebrate-particle.dot { border-radius: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; }
+.celebrate-particle.ribbon { width: 9px; height: 20px; margin: -10px 0 0 -4px; border-radius: 3px; }
+@keyframes celebrate-pop {
+  0% { transform: translateY(-4%) scale(0); }
+  60% { transform: translateY(-4%) scale(1.15); }
+  100% { transform: translateY(-4%) scale(1); }
+}
+@keyframes check-draw { to { stroke-dashoffset: 0; } }
+@keyframes celebrate-burst {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.4); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1.05); }
+}
+@keyframes celebrate-out { to { opacity: 0; visibility: hidden; } }
+
+/* 成绩单对勾徽章（静态保留，不逐题弹） */
+.result-check {
+  width: 86px; height: 86px; margin: 0 auto 6px; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #7cc98a, var(--grass) 62%, #3f9250);
+  border: 6px solid #fff;
+  box-shadow: 0 10px 24px rgba(63, 146, 80, 0.35);
+  display: flex; align-items: center; justify-content: center;
+  animation: celebrate-pop 0.58s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.result-check .check-svg { width: 56px; height: 56px; }
+
+/* 答错温和反馈：小狐狸轻轻摇头，不用大红叉；答对开心跳一下 */
+.fox-row.shake .fox-face { animation: fox-shake 0.55s ease-in-out; }
+.fox-row.happy .fox-face { animation: fox-hop 0.6s ease-in-out; }
+@keyframes fox-shake {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-7deg); }
+  55% { transform: rotate(6deg); }
+  80% { transform: rotate(-3deg); }
+}
+@keyframes fox-hop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-12px) scale(1.08); }
+  70% { transform: translateY(0) scale(0.97); }
+}
+
+/* 减少动态：降级为静态小 ✔（右上角，不遮题目与按钮） */
+@media (prefers-reduced-motion: reduce) {
+  .correct-celebration {
+    inset: auto; top: 14px; right: 14px;
+    animation: none; opacity: 1; visibility: visible;
+  }
+  .correct-celebration .celebrate-badge { width: 72px; height: 72px; border-width: 5px; transform: none; animation: none; }
+  .correct-celebration .celebrate-badge .check-svg { width: 46px; height: 46px; }
+  .check-path { animation: none; stroke-dashoffset: 0; }
+  .celebrate-particle { display: none; animation: none; }
+  .result-check { animation: none; }
+  .fox-row.shake .fox-face, .fox-row.happy .fox-face { animation: none; }
+}
+@media (max-width: 640px) {
+  .celebrate-badge { width: 118px; height: 118px; }
+  .celebrate-badge .check-svg { width: 76px; height: 76px; }
+}
 
 .actions { display: flex; gap: 14px; margin-top: 20px; flex-wrap: wrap; align-items: center; }
 .actions.center { justify-content: center; }

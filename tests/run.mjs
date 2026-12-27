@@ -231,5 +231,34 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
   check('SW不拦截跨域字体', sw.includes('origin !== self.location.origin'));
 }
 
+
+// 11. 答对 ✔ 动画：SVG 一笔画、粒子、触发范围、降级与缓存版本
+{
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+  check('✔ 庆祝层存在', app.includes('class="correct-celebration"'));
+  check('✔ SVG 路径', app.includes('class="check-path"') && app.includes('d="M28 53 L44 69 L74 34"'));
+  check('✔ 粒子生成', app.includes('celebrate-particle') && app.includes('length: 14'));
+  check('闯关/错题重做答对触发', app.includes('celebrate: !!fb?.ok'));
+  check('题目卡按 celebrate 渲染', app.includes('celebrate ? correctCelebration()'));
+  check('试卷答题不逐题弹✔',
+    app.includes("questionCard(q, { answer: answerArea(q, ans.values || [], ans.active || 0, ans.selected || '') })"));
+  check('成绩单保留对勾徽章', app.includes('class="result-check"'));
+  check('答错小狐狸摇头', app.includes("fb.ok ? 'happy' : 'shake'") && css.includes('@keyframes fox-shake'));
+  for (const [name, needle] of [
+    ['徽章 grass 绿', 'var(--grass) 62%'],
+    ['弹性缩放', 'scale(1.15)'],
+    ['对勾描边动画', 'stroke-dashoffset: 64'],
+    ['对勾画完', '@keyframes check-draw'],
+    ['粒子散开', '@keyframes celebrate-burst'],
+    ['不挡点击', 'pointer-events: none'],
+    ['约1.2秒淡出', 'celebrate-out 0.25s ease-in 0.92s forwards'],
+    ['减少动态降级', '@media (prefers-reduced-motion: reduce)'],
+    ['静态✔完整显示', 'stroke-dashoffset: 0'],
+  ]) check(`✔动画 ${name}`, css.includes(needle), needle);
+  check('SW缓存版本 v5', sw.includes("const CACHE = 'kidgames-v5'"));
+}
+
 console.log(`\n结果：通过 ${passed} 项，失败 ${failed} 项`);
 process.exit(failed ? 1 : 0);
