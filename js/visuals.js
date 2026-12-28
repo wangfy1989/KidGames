@@ -364,6 +364,97 @@ function queue(v) {
   return `<svg viewBox="0 0 330 86" class="visual" role="img" aria-label="排队示意图">${s}</svg>`;
 }
 
+function compass(v) {
+  const cx = 165; const cy = 72;
+  let s = `<rect x="18" y="10" width="294" height="128" rx="14" fill="#e8f5e9" stroke="#a5d6a7" stroke-width="2"/>
+    <path d="M18 ${cy} H312 M${cx} 10 V138" stroke="#c8e6c9" stroke-width="2" stroke-dasharray="6 5"/>
+    <polygon points="292,16 284,34 300,34" fill="#e53935"/>
+    <text x="292" y="52" text-anchor="middle" class="svg-num">北</text>
+    <rect x="${cx - 26}" y="${cy - 16}" width="52" height="32" rx="8" fill="#fff3e0" stroke="#fb8c00" stroke-width="2"/>
+    <text x="${cx}" y="${cy + 6}" text-anchor="middle" class="svg-label">学校</text>`;
+  const icons = { 书店: '📚', 公园: '🌳', 邮局: '✉️', 超市: '🛒' };
+  for (const p of v.places || []) {
+    s += `<circle cx="${p.x}" cy="${p.y}" r="17" fill="#ffffff" stroke="#42a5f5" stroke-width="2"/>
+      <text x="${p.x}" y="${p.y + 5}" text-anchor="middle" font-size="15">${icons[p.name] || '📍'}</text>
+      <text x="${p.x}" y="${p.y + (p.y < cy - 20 ? -22 : p.y > cy + 20 ? 30 : 32)}" text-anchor="middle" class="svg-label">${esc(p.name)}</text>`;
+  }
+  return `<svg viewBox="0 0 330 148" class="visual" role="img" aria-label="方向地图示意图">${s}</svg>`;
+}
+
+function barchart(v) {
+  const items = v.items || [];
+  const max = Math.max(...items.map((x) => x.count), 1);
+  const baseY = 118; const cellH = Math.min(8, 92 / max);
+  let s = `<line x1="28" y1="${baseY}" x2="312" y2="${baseY}" stroke="#37474f" stroke-width="2.5"/>`;
+  items.forEach((it, i) => {
+    const x = 48 + i * 68;
+    for (let j = 0; j < it.count; j++) {
+      s += `<rect class="bar-cell" x="${x}" y="${baseY - (j + 1) * cellH}" width="42" height="${Math.max(cellH - 1, 3)}" rx="2" fill="${it.color}"/>`;
+    }
+    s += `<text x="${x + 21}" y="${baseY + 20}" text-anchor="middle" class="svg-label">${esc(it.label)}</text>`;
+  });
+  s += `<text x="165" y="16" text-anchor="middle" class="svg-label">水果数量统计图（一格代表1个）</text>`;
+  return `<svg viewBox="0 0 330 148" class="visual" role="img" aria-label="条形统计图">${s}</svg>`;
+}
+
+function calendar(v) {
+  const year = v.year || 2027; const month = v.month || 1;
+  const first = new Date(Date.UTC(year, month - 1, 1)).getUTCDay(); // 0=周日
+  const offset = (first + 6) % 7; // 周一为第一列
+  const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const cellW = 40; const cellH = 17; const x0 = 25; const y0 = 44;
+  let s = `<rect x="15" y="6" width="300" height="138" rx="12" fill="#ffffff" stroke="#ef5350" stroke-width="2"/>
+    <rect x="15" y="6" width="300" height="26" rx="12" fill="#ef5350"/>
+    <text x="165" y="25" text-anchor="middle" class="svg-cal-title">${year}年${month}月</text>`;
+  ['一', '二', '三', '四', '五', '六', '日'].forEach((d, i) => {
+    s += `<text x="${x0 + i * cellW + cellW / 2}" y="${y0 - 4}" text-anchor="middle" class="svg-label">周${d}</text>`;
+  });
+  for (let d = 1; d <= days; d++) {
+    const idx = offset + d - 1;
+    const x = x0 + (idx % 7) * cellW; const y = y0 + Math.floor(idx / 7) * cellH;
+    const hl = d === v.highlight;
+    if (hl) s += `<circle cx="${x + cellW / 2}" cy="${y + 6}" r="9" fill="#ffc93c"/>`;
+    s += `<text x="${x + cellW / 2}" y="${y + 10}" text-anchor="middle" class="svg-cal-day">${d}</text>`;
+  }
+  return `<svg viewBox="0 0 330 150" class="visual" role="img" aria-label="日历示意图">${s}</svg>`;
+}
+
+function road(v) {
+  return `<svg viewBox="0 0 330 140" class="visual" role="img" aria-label="道路示意图">
+    <rect x="0" y="86" width="330" height="44" fill="#90a4ae"/>
+    <path d="M0 108 H330" stroke="#ffffff" stroke-width="5" stroke-dasharray="26 18"/>
+    <rect x="34" y="30" width="86" height="34" rx="8" fill="#43a047"/>
+    <text x="77" y="53" text-anchor="middle" class="svg-sign">学校</text>
+    <rect x="70" y="64" width="7" height="26" fill="#6d4c41"/>
+    <rect x="214" y="30" width="86" height="34" rx="8" fill="#fb8c00"/>
+    <text x="257" y="53" text-anchor="middle" class="svg-sign">公园</text>
+    <rect x="250" y="64" width="7" height="26" fill="#6d4c41"/>
+    <path d="M128 47 H206" stroke="#37474f" stroke-width="3"/>
+    <polygon points="206,47 194,41 194,53" fill="#37474f"/>
+    <text x="167" y="36" text-anchor="middle" class="svg-label">${esc(v.label || '一段路')}</text>
+  </svg>`;
+}
+
+function truck(v) {
+  const sacks = Math.min(v.sacks || 4, 6);
+  let bags = '';
+  for (let i = 0; i < sacks; i++) {
+    const x = 58 + (i % 3) * 52; const y = i < 3 ? 34 : 62;
+    bags += `<rect x="${x}" y="${y}" width="46" height="26" rx="9" fill="#ffe0b2" stroke="#e65100" stroke-width="1.6"/>
+      <text x="${x + 23}" y="${y + 17}" text-anchor="middle" class="svg-coin">${esc(v.sackLabel || '')}</text>`;
+  }
+  return `<svg viewBox="0 0 330 145" class="visual" role="img" aria-label="卡车载货示意图">
+    ${bags}
+    <path d="M42 92 H218 V44 H42 Z" fill="none" stroke="#1565c0" stroke-width="4"/>
+    <path d="M218 92 V62 H252 L282 92 Z" fill="#42a5f5" stroke="#1565c0" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="228" y="68" width="24" height="16" rx="3" fill="#e3f2fd"/>
+    <circle cx="84" cy="104" r="17" fill="#37474f"/><circle cx="84" cy="104" r="7" fill="#eceff1"/>
+    <circle cx="188" cy="104" r="17" fill="#37474f"/><circle cx="188" cy="104" r="7" fill="#eceff1"/>
+    <circle cx="262" cy="104" r="17" fill="#37474f"/><circle cx="262" cy="104" r="7" fill="#eceff1"/>
+    <line x1="16" y1="124" x2="316" y2="124" stroke="#90a4ae" stroke-width="3" stroke-dasharray="14 10"/>
+  </svg>`;
+}
+
 export function renderVisual(v) {
   if (!v || !v.kind) return '';
   switch (v.kind) {
@@ -383,6 +474,11 @@ export function renderVisual(v) {
     case 'fraction': return fraction(v);
     case 'numberline': return numberline(v);
     case 'queue': return queue(v);
+    case 'compass': return compass(v);
+    case 'barchart': return barchart(v);
+    case 'calendar': return calendar(v);
+    case 'road': return road(v);
+    case 'truck': return truck(v);
     default: return '';
   }
 }

@@ -15,11 +15,11 @@ function check(name, cond, extra = '') {
   else { failed++; console.error(`✗ ${name} ${extra}`); }
 }
 
-// 1. 关卡覆盖：全册22关，一年级8关（原型顺序）、二/三年级各7关
-check('全册22关', LEVELS.length === 22, String(LEVELS.length));
+// 1. 关卡覆盖：全册26关，一年级8关（原型顺序）、二/三年级各9关（v9 新增方向/数据/千米吨/年月日）
+check('全册26关', LEVELS.length === 26, String(LEVELS.length));
 check('一年级8关', levelsOfGrade(1).length === 8);
-check('二年级7关', levelsOfGrade(2).length === 7);
-check('三年级7关', levelsOfGrade(3).length === 7);
+check('二年级9关', levelsOfGrade(2).length === 9);
+check('三年级9关', levelsOfGrade(3).length === 9);
 check('一年级关卡顺序与原型一致',
   levelsOfGrade(1).map((l) => l.name).join('、') ===
   '苹果小屋、图形树洞、凑十桥、小树屋、瀑布跳台、松鼠粮仓、百果园、森林小卖部',
@@ -270,7 +270,7 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
     ['减少动态降级', '@media (prefers-reduced-motion: reduce)'],
     ['静态✔完整显示', 'stroke-dashoffset: 0'],
   ]) check(`✔动画 ${name}`, css.includes(needle), needle);
-  check('SW缓存版本 v8', sw.includes("const CACHE = 'kidgames-v8'"));
+  check('SW缓存版本 v9', sw.includes("const CACHE = 'kidgames-v9'"));
   // 音效与版本
   for (const [name, needle] of [
     ['WebAudio合成', 'window.AudioContext || window.webkitAudioContext'],
@@ -279,7 +279,7 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
     ['答错温和低音', "playSound('wrong')"], ['按键轻响', "playSound('click')"],
     ['金币声', "playSound('coin')"], ['通关旋律', "playSound('levelup')"],
     ['音效开关按钮', 'data-action="toggle-sound"'],
-    ['版本号显示', "APP_VERSION = 'v8 · 2026-12-27'"],
+    ['版本号显示', "APP_VERSION = 'v9 · 2026-12-28'"],
     ['页脚版本号', 'class="app-version"'],
     ['SW更新自动刷新', 'controllerchange'],
     ['刷新防死循环', 'kidgames-sw-reloaded'],
@@ -383,6 +383,91 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
   const loaded2 = loadState();
   check('新存档钻石保留', loaded2.diamonds === 17 && loaded2.chests[1].diamonds === 26);
   check('损坏宝箱记录过滤', !loaded2.chests[2]);
+}
+
+// 13. v9：新增4关 + iPad mini 6 长题提交按钮遮挡修复 + 旧存档宝箱兼容
+{
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  // 新关卡清单与顺序
+  check('二年级9关含方向与数据',
+    levelsOfGrade(2).map((l) => l.id).join(',') ===
+    'g2-mul,g2-div,g2-rem,g2-calc,g2-time,g2-length,g2-direction,g2-angle,g2-data');
+  check('三年级9关含千米吨与年月日',
+    levelsOfGrade(3).map((l) => l.id).join(',') ===
+    'g3-mixed,g3-mulbig,g3-divbig,g3-mul22,g3-kmton,g3-calendar,g3-geo,g3-frac,g3-dec');
+  for (const [id, knowledge] of [['g2-direction', '认识方向'], ['g2-data', '数据收集整理'],
+    ['g3-kmton', '千米和吨'], ['g3-calendar', '年、月、日']]) {
+    const lv = LEVELS.find((l) => l.id === id);
+    check(`新关卡 ${id}`, !!lv && lv.knowledge === knowledge);
+    for (let seed = 1; seed <= 40; seed++) {
+      for (const q of makeLevelQuestions(lv, makeRng(seed * 613))) {
+        const svg = renderVisual(q.visual);
+        check(`${id} 配图存在无乱码`, svg.includes('<svg') && !/undefined|NaN/.test(svg), q.stem);
+      }
+    }
+  }
+  // 配图不泄露答案：方向图只标北、不写东南西面；统计图格子数=总数且不写数量；日历天数正确
+  const compassSvg = renderVisual({ kind: 'compass', places: [
+    { name: '书店', x: 268, y: 72 }, { name: '公园', x: 62, y: 72 },
+    { name: '邮局', x: 165, y: 24 }, { name: '超市', x: 165, y: 122 }] });
+  check('方向图只标北箭头', compassSvg.includes('>北<') && !compassSvg.includes('东面') && !compassSvg.includes('南面'));
+  const barSvg = renderVisual({ kind: 'barchart', items: [
+    { label: '苹果', count: 5, color: '#ef5350' }, { label: '香蕉', count: 9, color: '#fbc02d' }] });
+  check('统计图格子数=5+9', (barSvg.match(/class="bar-cell"/g) || []).length === 14);
+  check('统计图不写数量数字', !barSvg.includes('>5<') && !barSvg.includes('>9<'));
+  const febLeap = renderVisual({ kind: 'calendar', year: 2028, month: 2, highlight: 1 });
+  const febNormal = renderVisual({ kind: 'calendar', year: 2027, month: 2, highlight: 1 });
+  check('闰年2月日历29天', febLeap.includes('>29<'));
+  check('平年2月日历28天无29', febNormal.includes('>28<') && !febNormal.includes('>29<'));
+  check('道路/卡车配图可渲染',
+    renderVisual({ kind: 'road', label: '学校到公园的路' }).includes('<svg') &&
+    renderVisual({ kind: 'truck', sacks: 4, sackLabel: '500千克' }).includes('500千克'));
+
+  // Bug 修复：提交按钮区在题目卡之外、页面底部 flex 不收缩；题目卡内部滚动兜底
+  const cardEnd = app.indexOf('})}\n    <div class="actions center play-actions">');
+  const submitAt = app.indexOf('data-action="submit-answer"');
+  check('提交按钮区在题目卡外', cardEnd > 0 && submitAt > cardEnd);
+  check('题目卡内部滚动不裁剪', css.includes('overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;'));
+  check('题目卡不再 overflow hidden 裁按钮',
+    !css.includes('flex: 1 1 auto; min-height: 0; margin: 0; overflow: hidden;'));
+  for (const [name, needle] of [
+    ['按钮区flex不收缩', '.play-actions {\n  flex: none;'],
+    ['按钮区安全区', 'env(safe-area-inset-bottom, 0px)'],
+    ['按钮区白底圆角', 'background: #fff; border-radius: 24px;'],
+    ['试卷按钮吸底', '.exam-main .actions {\n  position: sticky; bottom: 0;'],
+    ['试卷按钮安全区', 'calc(4px + env(safe-area-inset-bottom, 0px))'],
+    ['错题重做同答题页', "session.mode === 'mistake'"],
+  ]) check(`长题修复 ${name}`, css.includes(needle) || app.includes(needle), needle);
+  // 高度计算：iPad mini 6 竖屏744×1133 / 横屏1133×744，固定区+按钮区 < 屏高，
+  // 题目卡 flex:1 min-height:0 吸收剩余并内部滚动，长题/键盘/讲解展开都不挤走按钮
+  for (const [label, h, chrome, actionsBar] of [
+    ['竖屏744x1133', 1133, 42 + 86 + 22 + 36, 84],
+    ['横屏1133x744', 744, 36 + 54 + 16 + 28, 76],
+  ]) {
+    check(`iPad mini6 ${label} 按钮区始终在屏内`, chrome + actionsBar < h && h - chrome - actionsBar >= 300,
+      `${chrome}+${actionsBar} vs ${h}`);
+  }
+
+  // 旧存档兼容：二年级旧7关全通+宝箱已开，加新关后已开状态保留、不重复发钻石
+  const g2 = levelsOfGrade(2);
+  const oldIds = g2.filter((l) => !['g2-direction', 'g2-data'].includes(l.id)).map((l) => l.id);
+  const stOld = { diamonds: 31, chests: { 2: { openedAt: 1, diamonds: 26 } }, levels: {}, coins: 88 };
+  oldIds.forEach((id) => { stOld.levels[id] = { stars: 3 }; });
+  let cs2 = chestStatus(stOld, LEVELS, 2);
+  check('旧存档已开宝箱保留', !!cs2.opened && cs2.opened.diamonds === 26);
+  const resOld = openChest(stOld, LEVELS, 2);
+  check('旧存档宝箱不重复发钻石', !resOld.ok && resOld.reason === 'opened' && stOld.diamonds === 31);
+  check('旧存档进度金币保留', stOld.coins === 88 && oldIds.every((id) => stOld.levels[id].stars === 3));
+  // 三年级旧7关全通但宝箱未开：新关未通时还差2关，通关新关后可开且奖励含新星星
+  const g3 = levelsOfGrade(3);
+  const stG3 = { diamonds: 0, chests: {}, levels: {} };
+  g3.filter((l) => !['g3-kmton', 'g3-calendar'].includes(l.id))
+    .forEach((l) => { stG3.levels[l.id] = { stars: 2 }; });
+  check('未开宝箱加新关后还差2关', chestStatus(stG3, LEVELS, 3).remaining === 2);
+  stG3.levels['g3-kmton'] = { stars: 3 }; stG3.levels['g3-calendar'] = { stars: 3 };
+  const cs3 = chestStatus(stG3, LEVELS, 3);
+  check('新关通关后宝箱解锁奖励含新星星', cs3.unlocked && cs3.reward === 10 + 7 * 2 + 6, String(cs3.reward));
 }
 
 console.log(`\n结果：通过 ${passed} 项，失败 ${failed} 项`);

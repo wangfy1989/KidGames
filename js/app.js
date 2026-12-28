@@ -41,7 +41,7 @@ let examSetup = { grade: 1, scope: 'all', mode: 'quiz' };
 let toastTimer = null;
 let openingChest = null; // 正在开箱动画的年级，防重复点击
 
-const APP_VERSION = 'v8 · 2026-12-27';
+const APP_VERSION = 'v9 · 2026-12-28';
 const py = (t) => annotate(t, state.settings.pinyin);
 const save = () => saveState(state);
 
@@ -694,7 +694,8 @@ function viewPlay() {
       coins,
       answer: answerArea(q, session.values, session.active, session.selected),
       hint: session.showHint ? `<div class="hint-box">💡 ${py(q.hint)}</div>` : '',
-      actions: `<div class="actions center">
+    })}
+    <div class="actions center play-actions">
         ${fb?.ok
           ? `<button class="btn ghost" data-action="show-explain">${fb.showExplain ? '收起解析' : '👀 看解析'}</button>
              <button class="btn primary big" data-action="next-question">${session.idx + 1 >= total ? '看成绩 🏆' : '下一题 →'}</button>`
@@ -703,8 +704,7 @@ function viewPlay() {
                <button class="btn ghost" data-action="show-explain">${fb.showExplain ? '收起解析' : '👀 看解析'}</button>`
             : `<button class="btn ghost" data-action="hint">💡 提示</button>
                <button class="btn primary big" data-action="submit-answer">提交答案 ✓</button>`}
-      </div>`,
-    })}
+    </div>
   </main>`;
 }
 

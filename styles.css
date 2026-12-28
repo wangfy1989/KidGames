@@ -264,6 +264,9 @@ h1, h2, h3 { line-height: 1.55; margin-top: 0; }
 .svg-money { font-size: 17px; font-weight: 800; fill: #2b7a3d; font-family: var(--font-body); }
 .svg-coin { font-size: 12px; font-weight: 700; fill: #6d4c41; font-family: var(--font-body); }
 .svg-clock-num { font-size: 16px; font-weight: 700; fill: var(--navy); font-family: var(--font-body); }
+.svg-cal-title { font-size: 19px; font-weight: 800; fill: #fff; font-family: var(--font-display); }
+.svg-cal-day { font-size: 13px; font-weight: 700; fill: var(--navy); font-family: var(--font-body); }
+.svg-sign { font-size: 19px; font-weight: 800; fill: #fff; font-family: var(--font-display); }
 .pulse-dot { animation: pulse 1s ease-in-out infinite; transform-origin: center; }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 
@@ -705,7 +708,9 @@ body { height: 100dvh; overflow: hidden; }
 .timer-track { height: 14px; }
 .timer-label { font-size: clamp(16px, 2.7dvh, 20px); min-width: 72px; }
 .play-page .question-card, .exam-main .question-card {
-  flex: 1 1 auto; min-height: 0; margin: 0; overflow: hidden;
+  flex: 1 1 auto; min-height: 0; margin: 0;
+  overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; scrollbar-width: thin;
   display: flex; flex-direction: column; gap: clamp(3px, 0.9dvh, 10px);
   padding: clamp(11px, 2dvh, 24px) clamp(13px, 3.4vw, 26px);
 }
@@ -745,6 +750,13 @@ body { height: 100dvh; overflow: hidden; }
   line-height: 1.65; max-height: 15dvh; overflow-y: auto; flex: none; width: 100%;
 }
 .actions { margin-top: clamp(2px, 0.8dvh, 12px); gap: 12px; flex: none; }
+/* 提交按钮区在卡片外、答题页底部：题目再长也不被遮挡（iPad mini 6 长题 bug） */
+.play-actions {
+  flex: none; margin-top: 0; z-index: 6;
+  background: #fff; border-radius: 24px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 8px 24px rgba(29, 53, 87, 0.10);
+}
 .btn { min-height: clamp(48px, 7dvh, 58px); padding: 9px 27px; font-size: clamp(19px, 3.4dvh, 22px); }
 .btn.big { min-height: clamp(52px, 7.5dvh, 64px); padding: 10px 38px; font-size: clamp(21px, 3.8dvh, 25px); }
 
@@ -757,7 +769,7 @@ body { height: 100dvh; overflow: hidden; }
 .exam-section-line { margin: 0; flex: none; }
 .exam-main .actions {
   position: sticky; bottom: 0; z-index: 5; flex: none;
-  background: var(--sky); padding: 8px 0 4px; margin-top: 0;
+  background: var(--sky); padding: 8px 0 calc(4px + env(safe-area-inset-bottom, 0px)); margin-top: 0;
 }
 .result { padding: clamp(18px, 3.4dvh, 36px) 20px; }
 .score-big { font-size: clamp(60px, 11dvh, 88px); }
@@ -794,7 +806,7 @@ body { height: 100dvh; overflow: hidden; }
       "prompt prompt"
       "display answer"
       "visual answer"
-      "hint actions";
+      "hint answer";
     column-gap: 16px; align-content: stretch;
   }
   .q-meta { grid-area: meta; }
@@ -805,7 +817,6 @@ body { height: 100dvh; overflow: hidden; }
   .visual { max-height: 100%; }
   .answer-area { grid-area: answer; align-self: center; width: 100%; }
   .hint-box { grid-area: hint; align-self: center; }
-  .play-page .actions, .exam-main .actions { grid-area: actions; }
   .bunny-row .bunny-face .bunny-svg { width: 46px; }
   .speech { font-size: 16px; padding: 8px 15px; max-height: 21dvh; }
   .play-top .chip-btn { min-height: 34px; }
@@ -849,7 +860,7 @@ body { height: 100dvh; overflow: hidden; }
   .play-page .question-card, .exam-main .question-card {
     grid-template-rows: auto auto 1fr auto;
     grid-template-areas:
-      "meta actions"
+      "meta meta"
       "prompt prompt"
       "visual answer"
       "hint answer";

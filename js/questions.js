@@ -24,12 +24,16 @@ export const LEVELS = [
   { id: 'g2-calc', grade: 2, topic: 'calc2', name: '集市账本', knowledge: '两位数加减两位数', icon: '📄', desc: '进位与退位' },
   { id: 'g2-time', grade: 2, topic: 'time', name: '钟楼小镇', knowledge: '时、分、秒', icon: '⏰', desc: '认识时间' },
   { id: 'g2-length', grade: 2, topic: 'length', name: '量一量工坊', knowledge: '分米、厘米和毫米', icon: '📏', desc: '长度单位' },
+  { id: 'g2-direction', grade: 2, topic: 'direction', name: '指南针小站', knowledge: '认识方向', icon: '🧭', desc: '东南西北' },
   { id: 'g2-angle', grade: 2, topic: 'angle', name: '方向与角', knowledge: '角的初步认识', icon: '📐', desc: '直角、锐角、钝角' },
+  { id: 'g2-data', grade: 2, topic: 'data', name: '统计小摊', knowledge: '数据收集整理', icon: '📊', desc: '数一数、比一比' },
   // 三年级
   { id: 'g3-mixed', grade: 3, topic: 'mixed', name: '运算指挥舱', knowledge: '混合运算', icon: '⭐', desc: '先算什么' },
   { id: 'g3-mulbig', grade: 3, topic: 'mulbig', name: '星际货运', knowledge: '两、三位数乘一位数', icon: '📦', desc: '笔算乘法' },
   { id: 'g3-divbig', grade: 3, topic: 'divbig', name: '分发补给', knowledge: '两、三位数除以一位数', icon: '🚀', desc: '笔算除法' },
   { id: 'g3-mul22', grade: 3, topic: 'mul22', name: '太阳能农场', knowledge: '两位数乘两位数', icon: '☀️', desc: '点阵帮忙' },
+  { id: 'g3-kmton', grade: 3, topic: 'kmton', name: '远行驿站', knowledge: '千米和吨', icon: '🚚', desc: '大单位换算' },
+  { id: 'g3-calendar', grade: 3, topic: 'calendar', name: '日历小屋', knowledge: '年、月、日', icon: '📅', desc: '大月小月闰年' },
   { id: 'g3-geo', grade: 3, topic: 'geo3', name: '基地围栏', knowledge: '长方形和正方形的周长与面积', icon: '🏠', desc: '周长和面积' },
   { id: 'g3-frac', grade: 3, topic: 'fraction', name: '披萨星球', knowledge: '分数的初步认识', icon: '🍕', desc: '几分之一和几分之几' },
   { id: 'g3-dec', grade: 3, topic: 'decimal', name: '星际超市', knowledge: '小数的初步认识', icon: '🛒', desc: '小数加减' },
@@ -817,11 +821,320 @@ function specialQuestion(level, type, rng) {
       explanation: `小数点对齐相加，得${fmt(sum)}元。`, hint: '小数点对齐再加。' };
   }
 
+  if (topic === 'direction') {
+    // 地图：学校在中心，四个地点在东南西北；配图只标北箭头，不写答案方向
+    const places = [
+      { name: '书店', dir: '东', x: 268, y: 72 }, { name: '公园', dir: '西', x: 62, y: 72 },
+      { name: '邮局', dir: '北', x: 165, y: 24 }, { name: '超市', dir: '南', x: 165, y: 122 },
+    ];
+    const visual = { kind: 'compass', places: places.map(({ name: n, x, y }) => ({ name: n, x, y })) };
+    const opposite = { 东: '西', 西: '东', 南: '北', 北: '南', 东北: '西南', 西南: '东北', 东南: '西北', 西北: '东南' };
+    if (type === 'choice') {
+      const variant = ri(rng, 0, 2);
+      if (variant === 0) {
+        const p = pick(rng, places);
+        return { ...base, type, visual,
+          stem: `看地图，${p.name}在学校的哪一面？`,
+          options: shuffle(rng, ['东面', '南面', '西面', '北面']),
+          answer: `${p.dir}面`, answerText: `${p.name}在学校${p.dir}面`,
+          explanation: `地图上上面是北、下面是南、左面是西、右面是东，${p.name}在学校${p.dir}面。`,
+          hint: '先找到北箭头，再看地点在学校哪边。' };
+      }
+      if (variant === 1) {
+        const d = pick(rng, Object.keys(opposite));
+        const opts = new Set([`${opposite[d]}面`]);
+        while (opts.size < 4) opts.add(`${pick(rng, Object.keys(opposite))}面`);
+        return { ...base, type, visual,
+          stem: `和${d}面相对的是哪一面？`,
+          options: shuffle(rng, [...opts]), answer: `${opposite[d]}面`,
+          answerText: `${d}面相对${opposite[d]}面`,
+          explanation: `东和西相对，南和北相对，所以${d}面相对的是${opposite[d]}面。`,
+          hint: '想一想：东对西，南对北。' };
+      }
+      return { ...base, type, visual,
+        stem: '早晨太阳从哪一面升起？',
+        options: shuffle(rng, ['东面', '南面', '西面', '北面']),
+        answer: '东面', answerText: '太阳从东面升起',
+        explanation: '太阳东升西落，早晨从东面升起，傍晚从西面落下。',
+        hint: '想一想早晨太阳在哪边。' };
+    }
+    if (type === 'fillNumber') {
+      const a = ri(rng, 24, 68); const b = ri(rng, 13, 45);
+      const parts = [{ t: `从学校向东走${a}米到书店，再向东走${b}米到公园，一共走了` },
+        { slot: 'number', answer: String(a + b) }, { t: '米。' }];
+      return { ...base, type: 'fill', subtype: 'fillNumber', visual,
+        stem: '填一填。', parts, answerText: `${a}+${b}=${a + b}米`,
+        explanation: `两段路合起来：${a}+${b}=${a + b}米。`, hint: '把两段路加起来。' };
+    }
+    if (type === 'fillSymbol') {
+      const a = ri(rng, 26, 85); let b = ri(rng, 26, 85);
+      if (b === a) b += 7;
+      const sym = a > b ? '>' : '<';
+      const parts = [{ t: `向东走${a}米 ` }, { slot: 'symbol', answer: sym }, { t: ` 向西走${b}米` }];
+      return { ...base, type: 'fill', subtype: 'fillSymbol', visual,
+        stem: '在方框里填上 >、< 或 =。', parts, answerText: `${a}米${sym}${b}米`,
+        explanation: `比一比走的米数：${a}${sym}${b}。`, hint: '只比数字大小。' };
+    }
+    const a = ri(rng, 35, 78); const b = ri(rng, 12, a - 10);
+    return fromCore(level, { a, op: '-', b, result: a - b, visual,
+      word: `${name}从学校向东走${a}米，又往回向西走${b}米，现在离学校多少米？`,
+      explain: `往回走要减去：${a}-${b}=${a - b}米。`, hint: '向东走的减去往回走的。' }, 'equation', rng);
+  }
+
+  if (topic === 'data') {
+    // 数据收集整理：条形图每格代表1个，配图不写数量数字，孩子数格子
+    const cats = shuffle(rng, [
+      { label: '苹果', color: '#ef5350' }, { label: '香蕉', color: '#fbc02d' },
+      { label: '橘子', color: '#fb8c00' }, { label: '葡萄', color: '#8e24aa' },
+    ]);
+    const counts = shuffle(rng, [ri(rng, 3, 5), ri(rng, 6, 8), ri(rng, 9, 11), ri(rng, 12, 14)]);
+    const items = cats.map((c, i) => ({ ...c, count: counts[i] }));
+    const visual = { kind: 'barchart', items };
+    const max = items.reduce((m, x) => (x.count > m.count ? x : m), items[0]);
+    const min = items.reduce((m, x) => (x.count < m.count ? x : m), items[0]);
+    if (type === 'choice') {
+      if (rng() < 0.5) {
+        return { ...base, type, visual,
+          stem: '看统计图，哪种水果的数量最多？',
+          options: shuffle(rng, items.map((x) => x.label)),
+          answer: max.label, answerText: `${max.label}最多，有${max.count}个`,
+          explanation: `条形越长数量越多，${max.label}的条形最长，有${max.count}个。`,
+          hint: '看哪一根条形最长。' };
+      }
+      const it = pick(rng, items);
+      const opts = new Set([it.count]);
+      while (opts.size < 4) opts.add(Math.max(1, it.count + pick(rng, [-2, -1, 1, 2, 3])));
+      return { ...base, type, visual,
+        stem: `看统计图，${it.label}有多少个？`,
+        options: shuffle(rng, [...opts]).map(String),
+        answer: String(it.count), answerText: `${it.label}有${it.count}个`,
+        explanation: `一格代表1个，数一数${it.label}的格子，有${it.count}个。`,
+        hint: '一格一格数，不要漏。' };
+    }
+    if (type === 'fillNumber') {
+      if (rng() < 0.5) {
+        const parts = [{ t: `${max.label}比${min.label}多` },
+          { slot: 'number', answer: String(max.count - min.count) }, { t: '个。' }];
+        return { ...base, type: 'fill', subtype: 'fillNumber', visual,
+          stem: '填一填。', parts, answerText: `${max.count}-${min.count}=${max.count - min.count}个`,
+          explanation: `${max.label}${max.count}个，${min.label}${min.count}个，多${max.count}-${min.count}=${max.count - min.count}个。`,
+          hint: '先数出两种水果各有多少。' };
+      }
+      const [x, y] = shuffle(rng, items).slice(0, 2);
+      const parts = [{ t: `${x.label}和${y.label}一共有` },
+        { slot: 'number', answer: String(x.count + y.count) }, { t: '个。' }];
+      return { ...base, type: 'fill', subtype: 'fillNumber', visual,
+        stem: '填一填。', parts, answerText: `${x.count}+${y.count}=${x.count + y.count}个`,
+        explanation: `${x.label}${x.count}个，${y.label}${y.count}个，一共${x.count}+${y.count}=${x.count + y.count}个。`,
+        hint: '先数出两种水果各有多少，再加起来。' };
+    }
+    if (type === 'fillSymbol') {
+      const [x, y] = shuffle(rng, items).slice(0, 2);
+      const sym = x.count > y.count ? '>' : '<';
+      const parts = [{ t: `${x.label}的数量 ` }, { slot: 'symbol', answer: sym }, { t: ` ${y.label}的数量` }];
+      return { ...base, type: 'fill', subtype: 'fillSymbol', visual,
+        stem: '在方框里填上 >、< 或 =。', parts,
+        answerText: `${x.label}${x.count}个${sym}${y.label}${y.count}个`,
+        explanation: `${x.label}有${x.count}个，${y.label}有${y.count}个，所以填${sym}。`,
+        hint: '条形长的数量多。' };
+    }
+    const total = items.reduce((s, x) => s + x.count, 0);
+    if (rng() < 0.5) {
+      return { ...base, type: 'equation', visual,
+        stem: `${max.label}有${max.count}个，${min.label}有${min.count}个，${max.label}比${min.label}多多少个？`,
+        rows: [[
+          { slot: 'number', answer: String(max.count) }, { slot: 'symbol', answer: '-' },
+          { slot: 'number', answer: String(min.count) }, { t: '=' },
+          { slot: 'number', answer: String(max.count - min.count) },
+        ]],
+        answerText: `${max.count}-${min.count}=${max.count - min.count}个`,
+        explanation: `求多多少用减法：${max.count}-${min.count}=${max.count - min.count}个。`,
+        hint: '求相差多少，用减法。' };
+    }
+    const [x, y] = shuffle(rng, items).slice(0, 2);
+    return { ...base, type: 'equation', visual,
+      stem: `统计图里${x.label}有${x.count}个，${y.label}有${y.count}个，这两种水果一共有多少个？`,
+      rows: [[
+        { slot: 'number', answer: String(x.count) }, { slot: 'symbol', answer: '+' },
+        { slot: 'number', answer: String(y.count) }, { t: '=' },
+        { slot: 'number', answer: String(x.count + y.count) },
+      ]],
+      answerText: `${x.count}+${y.count}=${x.count + y.count}个`,
+      explanation: `把两种水果合起来：${x.count}+${y.count}=${x.count + y.count}个。`,
+      hint: '求一共，用加法。' };
+  }
+
+  if (topic === 'calendar') {
+    const bigMonths = [1, 3, 5, 7, 8, 10, 12];
+    const smallMonths = [4, 6, 9, 11];
+    const month = ri(rng, 1, 12);
+    const visual = { kind: 'calendar', year: 2027, month, highlight: ri(rng, 5, 20) };
+    const daysOf = (m, leap = false) => (m === 2 ? (leap ? 29 : 28) : bigMonths.includes(m) ? 31 : 30);
+    if (type === 'choice') {
+      const variant = ri(rng, 0, 2);
+      if (variant === 0) {
+        const big = pick(rng, bigMonths);
+        const opts = shuffle(rng, [`${big}月`, ...shuffle(rng, smallMonths).slice(0, 2).map((m) => `${m}月`), '2月']);
+        return { ...base, type, visual,
+          stem: '下面哪个月是大月，有31天？', options: opts,
+          answer: `${big}月`, answerText: `${big}月是大月，31天`,
+          explanation: '大月有1、3、5、7、8、10、12月，都是31天。',
+          hint: '想一想大月的口诀：一三五七八十腊。' };
+      }
+      if (variant === 1) {
+        const leap = rng() < 0.5;
+        const year = leap ? pick(rng, [2024, 2028, 2032]) : pick(rng, [2025, 2026, 2027, 2029]);
+        return { ...base, type, visual: { kind: 'calendar', year, month: 2, highlight: 1 },
+          stem: `${year}年是${leap ? '闰年' : '平年'}，这一年的2月有多少天？`,
+          options: shuffle(rng, ['28天', '29天', '30天', '31天']),
+          answer: leap ? '29天' : '28天', answerText: `${year}年2月${leap ? 29 : 28}天`,
+          explanation: leap ? '闰年2月有29天，全年366天。' : '平年2月有28天，全年365天。',
+          hint: '闰年2月多一天。' };
+      }
+      return { ...base, type, visual,
+        stem: '一年有多少个月？其中大月有几个？',
+        options: shuffle(rng, ['12个月，7个大月', '12个月，5个大月', '10个月，7个大月', '12个月，6个大月']),
+        answer: '12个月，7个大月', answerText: '12个月，7个大月',
+        explanation: '一年12个月，大月7个，小月4个，再加上2月。',
+        hint: '7个大月、4个小月、1个2月。' };
+    }
+    if (type === 'fillNumber') {
+      const variant = ri(rng, 0, 2);
+      if (variant === 0) {
+        const m = pick(rng, [...bigMonths, ...smallMonths]);
+        const parts = [{ t: `${m}月有` }, { slot: 'number', answer: String(daysOf(m)) }, { t: '天。' }];
+        return { ...base, type: 'fill', subtype: 'fillNumber',
+          visual: { kind: 'calendar', year: 2027, month: m, highlight: 1 },
+          stem: '填一填。', parts, answerText: `${m}月有${daysOf(m)}天`,
+          explanation: bigMonths.includes(m) ? `${m}月是大月，有31天。` : `${m}月是小月，有30天。`,
+          hint: '大月31天，小月30天。' };
+      }
+      if (variant === 1) {
+        const weeks = ri(rng, 2, 9);
+        const parts = [{ t: `${weeks}个星期有` }, { slot: 'number', answer: String(weeks * 7) }, { t: '天。' }];
+        return { ...base, type: 'fill', subtype: 'fillNumber', visual,
+          stem: '填一填。', parts, answerText: `${weeks}×7=${weeks * 7}天`,
+          explanation: `一个星期7天，${weeks}个星期是${weeks}×7=${weeks * 7}天。`,
+          hint: '一个星期有7天。' };
+      }
+      const leap = rng() < 0.5;
+      const parts = [{ t: `${leap ? '闰年' : '平年'}全年有` },
+        { slot: 'number', answer: leap ? '366' : '365' }, { t: '天。' }];
+      return { ...base, type: 'fill', subtype: 'fillNumber', visual,
+        stem: '填一填。', parts, answerText: `${leap ? '闰年366' : '平年365'}天`,
+        explanation: leap ? '闰年2月29天，全年366天。' : '平年2月28天，全年365天。',
+        hint: '平年365，闰年多一天。' };
+    }
+    if (type === 'fillSymbol') {
+      if (rng() < 0.5) {
+        const parts = [{ t: '1月的天数 ' }, { slot: 'symbol', answer: '>' }, { t: ' 平年2月的天数' }];
+        return { ...base, type: 'fill', subtype: 'fillSymbol', visual,
+          stem: '在方框里填上 >、< 或 =。', parts, answerText: '31天>28天',
+          explanation: '1月是大月31天，平年2月28天。', hint: '先想每个月有多少天。' };
+      }
+      const weeks = ri(rng, 2, 6);
+      const other = weeks * 7 + pick(rng, [-3, 3]);
+      const sym = weeks * 7 > other ? '>' : '<';
+      const parts = [{ t: `${weeks}个星期 ` }, { slot: 'symbol', answer: sym }, { t: ` ${other}天` }];
+      return { ...base, type: 'fill', subtype: 'fillSymbol', visual,
+        stem: '在方框里填上 >、< 或 =。', parts, answerText: `${weeks}个星期=${weeks * 7}天${sym}${other}天`,
+        explanation: `${weeks}个星期是${weeks * 7}天，再和${other}天比。`,
+        hint: '先把星期换成天。' };
+    }
+    const weeks = ri(rng, 3, 9);
+    return fromCore(level, { a: weeks, op: '×', b: 7, result: weeks * 7, visual,
+      word: `${name}每天坚持读绘本，坚持了${weeks}个星期，一共坚持了多少天？`,
+      explain: `一个星期7天，${weeks}个星期是${weeks}×7=${weeks * 7}天。`,
+      hint: '一个星期有7天，用乘法。' }, 'equation', rng);
+  }
+
+  if (topic === 'kmton') {
+    const visualRoad = { kind: 'road', label: '学校到公园的路' };
+    const visualTruck = { kind: 'truck', sacks: 4, sackLabel: '500千克' };
+    if (type === 'choice') {
+      const variant = ri(rng, 0, 2);
+      if (variant === 0) {
+        return { ...base, type, visual: visualRoad,
+          stem: '1千米等于多少米？',
+          options: shuffle(rng, ['1000米', '100米', '10000米', '60米']),
+          answer: '1000米', answerText: '1千米=1000米',
+          explanation: '千米是比米大的长度单位，1千米=1000米。',
+          hint: '千米的“千”就是1000。' };
+      }
+      if (variant === 1) {
+        return { ...base, type, visual: visualTruck,
+          stem: '1吨等于多少千克？',
+          options: shuffle(rng, ['1000千克', '100千克', '10000千克', '500千克']),
+          answer: '1000千克', answerText: '1吨=1000千克',
+          explanation: '吨是比千克大的质量单位，1吨=1000千克。',
+          hint: '1吨是1000个1千克。' };
+      }
+      return { ...base, type, visual: visualTruck,
+        stem: '一辆卡车的载质量大约是5（　），括号里填什么单位？',
+        options: shuffle(rng, ['吨', '千克', '克', '米']),
+        answer: '吨', answerText: '卡车载质量约5吨',
+        explanation: '卡车装的东西很重，要用吨作单位。',
+        hint: '很重的东西用吨。' };
+    }
+    if (type === 'fillNumber') {
+      const variant = ri(rng, 0, 2);
+      if (variant === 0) {
+        const km = ri(rng, 2, 9);
+        const parts = [{ t: `${km}千米 = ` }, { slot: 'number', answer: String(km * 1000) }, { t: '米' }];
+        return { ...base, type: 'fill', subtype: 'fillNumber', visual: visualRoad,
+          stem: '填一填。', parts, answerText: `${km}千米=${km * 1000}米`,
+          explanation: `1千米=1000米，${km}千米就是${km * 1000}米。`, hint: '千米换米，添3个0。' };
+      }
+      if (variant === 1) {
+        const ton = ri(rng, 2, 8);
+        const parts = [{ t: `${ton}吨 = ` }, { slot: 'number', answer: String(ton * 1000) }, { t: '千克' }];
+        return { ...base, type: 'fill', subtype: 'fillNumber', visual: visualTruck,
+          stem: '填一填。', parts, answerText: `${ton}吨=${ton * 1000}千克`,
+          explanation: `1吨=1000千克，${ton}吨就是${ton * 1000}千克。`, hint: '吨换千克，添3个0。' };
+      }
+      const ton = ri(rng, 2, 9);
+      const parts = [{ t: `${ton * 1000}千克 = ` }, { slot: 'number', answer: String(ton) }, { t: '吨' }];
+      return { ...base, type: 'fill', subtype: 'fillNumber', visual: visualTruck,
+        stem: '填一填。', parts, answerText: `${ton * 1000}千克=${ton}吨`,
+        explanation: `1000千克=1吨，${ton * 1000}千克就是${ton}吨。`, hint: '千克换吨，去掉3个0。' };
+    }
+    if (type === 'fillSymbol') {
+      if (rng() < 0.5) {
+        const km = ri(rng, 2, 6);
+        const other = km * 1000 + pick(rng, [-200, 200, 0]);
+        const sym = km * 1000 > other ? '>' : km * 1000 < other ? '<' : '=';
+        const parts = [{ t: `${km}千米 ` }, { slot: 'symbol', answer: sym }, { t: ` ${other}米` }];
+        return { ...base, type: 'fill', subtype: 'fillSymbol', visual: visualRoad,
+          stem: '在方框里填上 >、< 或 =。', parts, answerText: `${km}千米=${km * 1000}米${sym}${other}米`,
+          explanation: `先换算：${km}千米=${km * 1000}米，再比较。`, hint: '先把千米换成米。' };
+      }
+      const ton = ri(rng, 2, 6);
+      const other = ton * 1000 + pick(rng, [-500, 500, 0]);
+      const sym = ton * 1000 > other ? '>' : ton * 1000 < other ? '<' : '=';
+      const parts = [{ t: `${ton}吨 ` }, { slot: 'symbol', answer: sym }, { t: ` ${other}千克` }];
+      return { ...base, type: 'fill', subtype: 'fillSymbol', visual: visualTruck,
+        stem: '在方框里填上 >、< 或 =。', parts, answerText: `${ton}吨=${ton * 1000}千克${sym}${other}千克`,
+        explanation: `先换算：${ton}吨=${ton * 1000}千克，再比较。`, hint: '先把吨换成千克。' };
+    }
+    if (rng() < 0.5) {
+      const sacks = ri(rng, 3, 8);
+      return fromCore(level, { a: 500, op: '×', b: sacks, result: 500 * sacks,
+        visual: { kind: 'truck', sacks: Math.min(sacks, 6), sackLabel: '500千克' },
+        word: `卡车上装了${sacks}袋水泥，每袋重500千克，一共重多少千克？`,
+        explain: `每袋500千克，${sacks}袋是500×${sacks}=${500 * sacks}千克。`,
+        hint: '求几个500相加，用乘法。' }, 'equation', rng);
+    }
+    const a = ri(rng, 12, 48); const b = ri(rng, 9, 35);
+    return fromCore(level, { a, op: '+', b, result: a + b, visual: visualRoad,
+      word: `从家到学校有${a}千米，从学校到公园有${b}千米，从家经过学校到公园一共多少千米？`,
+      explain: `两段路合起来：${a}+${b}=${a + b}千米。`, hint: '把两段路加起来。' }, 'equation', rng);
+  }
+
   // 兜底
   return fromCore(level, arithCore(rng, 'add20'), type === 'equation' ? 'equation' : type, rng);
 }
 
-const SPECIAL_TOPICS = new Set(['teen', 'compare', 'shapes', 'money', 'remainder', 'time', 'length', 'angle', 'mixed', 'geo3', 'fraction', 'decimal']);
+const SPECIAL_TOPICS = new Set(['teen', 'compare', 'shapes', 'money', 'remainder', 'time', 'length', 'direction', 'angle', 'data', 'mixed', 'kmton', 'calendar', 'geo3', 'fraction', 'decimal']);
 const TYPE_ROTATION = ['choice', 'fillNumber', 'fillSymbol', 'choice', 'fillNumber', 'equation'];
 
 export function makeQuestion(level, index = 0, rng = makeRng(), forcedType = null) {

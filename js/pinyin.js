@@ -190,6 +190,14 @@ export const PINYIN = {
   边:'biān',数:'shù',在:'zài',方:'fāng',框:'kuàng',里:'lǐ',填:'tián',
   上:'shàng',合:'hé',适:'shì',数:'shù',运:'yùn',算:'suàn',符:'fú',
   号:'hào',或:'huò',填:'tián',一:'yī',填:'tián',
+  北:'běi',南:'nán',西:'xī',东:'dōng',找:'zhǎo',离:'lí',晨:'chén',落:'luò',傍:'bàng',
+  公:'gōng',园:'yuán',局:'jú',统:'tǒng',计:'jì',格:'gé',代:'dài',漏:'lòu',量:'liàng',
+  越:'yuè',单:'dān',吨:'dūn',质:'zhì',家:'jiā',辆:'liàng',卡:'kǎ',载:'zài',约:'yuē',
+  括:'kuò',很:'hěn',泥:'ní',全:'quán',闰:'rùn',期:'qī',坚:'jiān',持:'chí',绘:'huì',
+  腊:'là',针:'zhēn',指:'zhǐ',图:'tú',相:'xiāng',反:'fǎn',太:'tài',阳:'yáng',升:'shēng',
+  晚:'wǎn',数:'shǔ',据:'jù',收:'shōu',集:'jí',整:'zhěng',理:'lǐ',蕉:'jiāo',葡:'pú',
+  萄:'táo',条:'tiáo',形:'xíng',长:'cháng',短:'duǎn',历:'lì',星:'xīng',大:'dà',小:'xiǎo',
+  平:'píng',年:'nián',千:'qiān',米:'mǐ',克:'kè',水:'shuǐ',泥:'ní',袋:'dài',路:'lù',
   着:'zhe',划:'huà',那:'nà',棒:'bàng',捆:'kǔn',添:'tiān',桥:'qiáo',屋:'wū',
   而:'ér',且:'qiě',其:'qí',
 };
@@ -206,6 +214,7 @@ const PHRASES = {
   每行: ['měi', 'háng'], 一行: ['yī', 'háng'], 种了: ['zhòng', 'le'],
   种子: ['zhǒng', 'zi'], 乐乐: ['lè', 'lè'], 音乐: ['yīn', 'yuè'],
   长度: ['cháng', 'dù'], 长针: ['cháng', 'zhēn'], 短针: ['duǎn', 'zhēn'],
+  载质量: ['zài', 'zhì', 'liàng'], 数量: ['shù', 'liàng'], 质量: ['zhì', 'liàng'],
 };
 const PHRASE_KEYS = Object.keys(PHRASES).sort((a, b) => b.length - a.length);
 export function annotate(text, enabled = true) {
