@@ -884,3 +884,54 @@ body { height: 100dvh; overflow: hidden; }
   .q-prompt { font-size: 19px; line-height: 1.5; }
   .tag { font-size: 12px; padding: 2px 10px; }
 }
+
+/* ================= v10：答题页整页滚动（iPad mini 6 长题修复） =================
+   v9 的题目卡内部滚动在 iPad 上手指落在选项/键盘按钮上时滚不动。
+   改为：整页（.play-page）滚动，题目卡不收缩、不内部滚动、内容多长就多高；
+   提交按钮区 sticky 吸底，滚动时始终可见可点。正常题仍一页显示。 */
+.play-page {
+  overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+.play-page *, .exam-page * { touch-action: pan-y pinch-zoom; }
+.play-page .question-card {
+  flex: 1 0 auto; min-height: min-content;
+  overflow: visible;
+}
+.play-page .visual-wrap { flex: 1 0 auto; }
+.play-page .visual { height: auto; }
+.play-page .speech, .play-page .hint-box {
+  max-height: none; overflow: visible;
+}
+.play-actions {
+  position: sticky; bottom: 0; z-index: 6;
+}
+/* 试卷页同理：整页滚动，题目卡不内部滚动，操作按钮吸底 */
+.exam-page {
+  overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+}
+.exam-layout { flex: 1 0 auto; min-height: min-content; }
+.exam-main { overflow: visible; }
+.exam-main .question-card {
+  flex: none; min-height: min-content; overflow: visible;
+}
+.exam-main .visual-wrap { flex: none; }
+.exam-main .visual { height: auto; }
+.exam-nav {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+@media (orientation: landscape) and (max-height: 640px) {
+  .play-page .question-card, .exam-main .question-card {
+    grid-template-rows: auto auto auto auto auto;
+    align-content: start;
+  }
+  .question-card:has(.q-display) .visual-wrap { height: auto; align-self: start; }
+  .play-page .speech, .exam-page .speech { max-height: none; }
+}

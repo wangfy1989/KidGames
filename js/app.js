@@ -41,7 +41,7 @@ let examSetup = { grade: 1, scope: 'all', mode: 'quiz' };
 let toastTimer = null;
 let openingChest = null; // 正在开箱动画的年级，防重复点击
 
-const APP_VERSION = 'v9 · 2026-12-28';
+const APP_VERSION = 'v10 · 2026-12-28';
 const py = (t) => annotate(t, state.settings.pinyin);
 const save = () => saveState(state);
 
@@ -1343,9 +1343,11 @@ render();
 if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    // 新版 SW 接管后自动刷新一次拿新代码；sessionStorage 标记防死循环，首次安装不刷新
-    if (!hadController || sessionStorage.getItem('kidgames-sw-reloaded')) return;
-    sessionStorage.setItem('kidgames-sw-reloaded', '1');
+    // 新版 SW 接管后自动刷新拿新代码；10 秒内只刷一次防死循环，首次安装不刷新
+    if (!hadController) return;
+    const last = Number(sessionStorage.getItem('kidgames-sw-reloaded-at') || 0);
+    if (Date.now() - last < 10000) return;
+    sessionStorage.setItem('kidgames-sw-reloaded-at', String(Date.now()));
     window.location.reload();
   });
   window.addEventListener('load', () => {

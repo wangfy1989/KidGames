@@ -228,7 +228,7 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
   ]) check(`样式 ${name}`, css.includes(needle), needle);
   check('引入 ZCOOL KuaiLe', html.includes('family=ZCOOL+KuaiLe'));
   const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
-  check('SW缓存版本已升级', /kidgames-v[4-9]/.test(sw));
+  check('SW缓存版本已升级', /kidgames-v(10|[4-9])/.test(sw));
   check('SW不拦截跨域字体', sw.includes('origin !== self.location.origin'));
 }
 
@@ -270,7 +270,7 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
     ['减少动态降级', '@media (prefers-reduced-motion: reduce)'],
     ['静态✔完整显示', 'stroke-dashoffset: 0'],
   ]) check(`✔动画 ${name}`, css.includes(needle), needle);
-  check('SW缓存版本 v9', sw.includes("const CACHE = 'kidgames-v9'"));
+  check('SW缓存版本 v10', sw.includes("const CACHE = 'kidgames-v10'"));
   // 音效与版本
   for (const [name, needle] of [
     ['WebAudio合成', 'window.AudioContext || window.webkitAudioContext'],
@@ -279,7 +279,7 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
     ['答错温和低音', "playSound('wrong')"], ['按键轻响', "playSound('click')"],
     ['金币声', "playSound('coin')"], ['通关旋律', "playSound('levelup')"],
     ['音效开关按钮', 'data-action="toggle-sound"'],
-    ['版本号显示', "APP_VERSION = 'v9 · 2026-12-28'"],
+    ['版本号显示', "APP_VERSION = 'v10 · 2026-12-28'"],
     ['页脚版本号', 'class="app-version"'],
     ['SW更新自动刷新', 'controllerchange'],
     ['刷新防死循环', 'kidgames-sw-reloaded'],
@@ -468,6 +468,23 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
   stG3.levels['g3-kmton'] = { stars: 3 }; stG3.levels['g3-calendar'] = { stars: 3 };
   const cs3 = chestStatus(stG3, LEVELS, 3);
   check('新关通关后宝箱解锁奖励含新星星', cs3.unlocked && cs3.reward === 10 + 7 * 2 + 6, String(cs3.reward));
+}
+
+// 14. v10：答题页整页滚动（题目卡内部滚动在 iPad 上滚不动）+ SW 网络优先
+{
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+  const v10css = css.slice(css.indexOf('v10：答题页整页滚动'));
+  check('v10 样式段存在', v10css.length > 100);
+  for (const [name, needle] of [
+    ['整页滚动', '.play-page {\n  overflow-y: auto;'],
+    ['触摸纵向滑动', 'touch-action: pan-y pinch-zoom'],
+    ['题目卡不收缩不内部滚动', 'flex: 1 0 auto; min-height: min-content;\n  overflow: visible;'],
+    ['提交按钮吸底', '.play-actions {\n  position: sticky; bottom: 0;'],
+    ['气泡不内部滚动', '.play-page .speech, .play-page .hint-box {\n  max-height: none; overflow: visible;'],
+    ['试卷整页滚动', '.exam-page {\n  overflow-y: auto;'],
+  ]) check(`v10 ${name}`, v10css.includes(needle), needle);
+  check('v10 SW网络优先', sw.includes('网络优先') && !sw.includes('先用缓存快速打开'));
 }
 
 console.log(`\n结果：通过 ${passed} 项，失败 ${failed} 项`);
