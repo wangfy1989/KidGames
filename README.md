@@ -87,10 +87,10 @@ Service Worker 在 file:// 下受浏览器限制，推荐用本地服务器。
 
 ## 部署到 GitHub Pages
 
-1. 把本目录内容推送到仓库（如 `wangfy1989/KidGames`）的 `main` 分支根目录，
+1. 把本目录内容推送到仓库（如 `wangfyc/KidGames`）的 `main` 分支根目录，
    或放到 `docs/` 目录。
 2. 仓库 Settings → Pages → Source 选择对应分支与目录，保存。
-3. 等待部署完成，访问 `https://wangfy1989.github.io/KidGames/`。
+3. 等待部署完成，访问 `https://wangfyc.github.io/KidGames/`。
 4. 手机浏览器打开后可「添加到主屏幕」，像 App 一样使用。
 
 所有资源均为相对路径，可部署在任意子路径下。
