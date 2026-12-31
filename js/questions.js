@@ -1149,41 +1149,304 @@ export function makeLevelQuestions(level, rng = makeRng()) {
 
 // 同类题（错题重练）
 export function makeSimilar(question, rng = makeRng()) {
+  if (REAL_EXAM_KINDS.includes(question.subtype)) {
+    return realExamQuestion(question.subtype, rng, question.grade || 1);
+  }
   const level = levelById(question.levelId) || LEVELS[0];
   const type = question.type === 'fill' ? question.subtype : question.type;
   return makeQuestion(level, 0, rng, type);
 }
 
+
+// ---------- 真题型模板（学真卷结构，换数字换情境，不照抄原题） ----------
+export const REAL_EXAM_KINDS = [
+  'chainCalc', 'fillOpsDouble', 'placeValue', 'changeDiff', 'shapeEq',
+  'cylinderPick', 'cubeCount', 'patternFill', 'queueProblem', 'moneyCompare',
+  'positionPick', 'pictureEq', 'wordOne', 'wordTwo', 'wordReverse',
+];
+const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥'];
+function rq(grade, levelId, knowledge, kind, obj) {
+  return { uid: uid(), grade, levelId, knowledge: `真题型·${knowledge}`, subtype: kind, ...obj };
+}
+const numSlot = (answer) => ({ slot: 'number', answer: String(answer) });
+const symSlot = (answer) => ({ slot: 'symbol', answer });
+function choiceOpts(rng, answer, cands) {
+  const opts = new Set([String(answer)]);
+  for (const c of shuffle(rng, cands)) { if (opts.size < 4) opts.add(String(c)); }
+  let d = 1;
+  while (opts.size < 4) { opts.add(String(Number(answer) + d)); d += 1; }
+  return shuffle(rng, [...opts]);
+}
+
+export function realExamQuestion(kind, rng = makeRng(), grade = 1) {
+  const name = pick(rng, NAMES);
+  const name2 = pick(rng, NAMES.filter((n) => n !== name));
+  const maxN = grade === 1 ? 20 : grade === 2 ? 100 : 200;
+  switch (kind) {
+    case 'chainCalc': { // 连加连减口算
+      const a = ri(rng, 4, grade === 1 ? 12 : 60);
+      const op1 = pick(rng, ['+', '-']);
+      const b = op1 === '+' ? ri(rng, 2, 9) : ri(rng, 2, Math.min(9, a - 2));
+      const mid = op1 === '+' ? a + b : a - b;
+      const op2 = pick(rng, ['+', '-']);
+      const c = op2 === '+' ? ri(rng, 2, 9) : ri(rng, 2, Math.min(9, mid - 1));
+      const result = op2 === '+' ? mid + c : mid - c;
+      const parts = [{ t: `${a} ${op1} ${b} ${op2} ${c} = ` }, numSlot(result)];
+      return rq(grade, 'g1-add20', '连加连减口算', kind, {
+        type: 'fill', stem: '算一算，填出得数。', parts,
+        answerText: `${a}${op1}${b}${op2}${c}=${result}`,
+        explanation: `从左往右算：先算${a}${op1}${b}=${mid}，再算${mid}${op2}${c}=${result}。`,
+        hint: '连加连减从左往右一步一步算。',
+      });
+    }
+    case 'fillOpsDouble': { // 填 +/− 号双空
+      const a = ri(rng, 5, grade === 1 ? 14 : 60);
+      const op1 = pick(rng, ['+', '-']);
+      const b = op1 === '+' ? ri(rng, 2, 8) : ri(rng, 2, Math.min(8, a - 2));
+      const mid = op1 === '+' ? a + b : a - b;
+      const op2 = pick(rng, ['+', '-']);
+      const c = op2 === '+' ? ri(rng, 2, 8) : ri(rng, 1, Math.min(8, mid - 1));
+      const result = op2 === '+' ? mid + c : mid - c;
+      const parts = [{ t: `${a} ` }, symSlot(op1), { t: ` ${b} ` }, symSlot(op2), { t: ` ${c} = ${result}` }];
+      return rq(grade, 'g1-add20', '填运算符号', kind, {
+        type: 'fill', stem: '在方框里填上“+”或“-”，使算式成立。', parts,
+        answerText: `${a}${op1}${b}${op2}${c}=${result}`,
+        explanation: `先想第一步得多少，再凑到${result}：${a}${op1}${b}${op2}${c}=${result}。`,
+        hint: '可以先试一试加号，再试减号。',
+      });
+    }
+    case 'placeValue': { // 数位与相邻数
+      const tens = grade === 1 ? 1 : ri(rng, 2, 8);
+      const diff = ri(rng, 1, 9 - tens > 3 ? 3 : Math.max(1, 9 - tens));
+      const ones = tens + diff;
+      const n = tens * 10 + ones;
+      const parts = [
+        { t: `一个数的十位上是${tens}，个位上的数比十位上的数多${diff}，这个数是` },
+        numSlot(n), { t: '，与它相邻的两个数是' }, numSlot(n - 1), { t: '和' }, numSlot(n + 1), { t: '。' },
+      ];
+      return rq(grade, 'g1-teen', '数位与相邻数', kind, {
+        type: 'fill', stem: '填一填。', parts, visual: { kind: 'numberline', a: n - 1, b: n + 1 },
+        answerText: `${n}，相邻数是${n - 1}和${n + 1}`,
+        explanation: `个位是${tens}+${diff}=${ones}，这个数是${n}；相邻数是它前面的${n - 1}和后面的${n + 1}。`,
+        hint: '先算个位上是几。',
+      });
+    }
+    case 'changeDiff': { // 减数/被减数变化
+      const b = ri(rng, 4, 9); const diff0 = ri(rng, 3, 9); const a = b + diff0;
+      const k = ri(rng, 1, 3);
+      const variant = rng() < 0.5;
+      const answer = variant ? diff0 + k : diff0 - k;
+      if (!variant && answer <= 0) return realExamQuestion(kind, rng, grade);
+      const parts = variant
+        ? [{ t: `在减法算式${a}-${b}=${diff0}中，减数减小${k}，差会变成` }, numSlot(answer), { t: '。' }]
+        : [{ t: `在减法算式${a}-${b}=${diff0}中，被减数减小${k}，差会变成` }, numSlot(answer), { t: '。' }];
+      return rq(grade, 'g1-sub20', '差的变化', kind, {
+        type: 'fill', stem: '填一填。', parts,
+        answerText: String(answer),
+        explanation: variant
+          ? `减数变小，减去的少了，差就变大${k}：${diff0}+${k}=${answer}。`
+          : `被减数变小，差也跟着变小${k}：${diff0}-${k}=${answer}。`,
+        hint: variant ? '减得少，剩下的就多。' : '原来的数变小，剩下的也变小。',
+      });
+    }
+    case 'shapeEq': { // 图形等式推理 △□○
+      const tri = ri(rng, 2, 5); const sq = ri(rng, 2, 6); const cir = ri(rng, 3, 8);
+      const parts = [
+        { t: `已知△+△+△=${tri * 3}，△+□+□=${tri + sq * 2}，□+□+○+○=${sq * 2 + cir * 2}，那么△=` },
+        numSlot(tri), { t: '，□=' }, numSlot(sq), { t: '，○=' }, numSlot(cir), { t: '。' },
+      ];
+      return rq(grade, 'g1-add20', '图形等式推理', kind, {
+        type: 'fill', stem: '想一想，填一填。', parts,
+        answerText: `△=${tri}，□=${sq}，○=${cir}`,
+        explanation: `3个△是${tri * 3}，△=${tri}；再求□=${sq}；最后求○=${cir}。一个一个往下推。`,
+        hint: '先求出△是几。',
+      });
+    }
+    case 'cylinderPick': { // 圆柱/立体图形辨认
+      const shapes = shuffle(rng, ['cylinder', 'cuboid', 'cube', 'sphere']);
+      const idx = shapes.indexOf('cylinder');
+      return rq(grade, 'g1-shapes', '立体图形辨认', kind, {
+        type: 'choice', visual: { kind: 'solids-row', shapes },
+        stem: '下面图形中，是圆柱的是几号？',
+        options: shapes.map((_, i) => CIRCLED[i]), answer: CIRCLED[idx],
+        answerText: `${CIRCLED[idx]}是圆柱`,
+        explanation: '圆柱上下两个面是圆圆的，侧面是弯弯的。',
+        hint: '找上下都是圆形的图形。',
+      });
+    }
+    case 'cubeCount': { // 数小正方体
+      const stacks = [];
+      let total = 0;
+      for (let x = 0; x < 3; x++) for (let y = 0; y < 2; y++) {
+        const h = ri(rng, 0, 2);
+        if (h) { stacks.push({ x, y, h }); total += h; }
+      }
+      if (total < 3 || total > 7) return realExamQuestion(kind, rng, grade);
+      return rq(grade, 'g1-shapes', '数小正方体', kind, {
+        type: 'choice', visual: { kind: 'cubes', stacks },
+        stem: '这个图形一共用了几个小正方体？',
+        options: choiceOpts(rng, total, [total - 1, total + 1, total + 2, Math.max(1, total - 2)]),
+        answer: String(total), answerText: `${total}个`,
+        explanation: `一层一层数，藏在下面的也要数，一共${total}个。`,
+        hint: '别漏掉被挡住的小正方体。',
+      });
+    }
+    case 'patternFill': { // 找规律
+      const start = ri(rng, 12, grade === 1 ? 19 : 60);
+      const step = pick(rng, [2, 3]);
+      const seq = [start, start - step, start - step * 2, start - step * 3, start - step * 4];
+      if (seq[4] <= 0) return realExamQuestion(kind, rng, grade);
+      const parts = [{ t: `${seq[0]}，${seq[1]}，` }, numSlot(seq[2]), { t: `，${seq[3]}，${seq[4]}，按规律填数。` }];
+      return rq(grade, 'g1-teen', '找规律填数', kind, {
+        type: 'fill', stem: '找规律，填一填。', parts,
+        answerText: String(seq[2]),
+        explanation: `每次减少${step}：${seq[1]}-${step}=${seq[2]}。`,
+        hint: '看看相邻两个数差几。',
+      });
+    }
+    case 'queueProblem': { // 排队问题
+      const total = ri(rng, 7, 12); const front = ri(rng, 2, total - 2);
+      const back = total - front - 1;
+      return rq(grade, 'g1-add20', '排队问题', kind, {
+        type: 'choice', visual: { kind: 'queue', front: front + 1, back: back + 1 },
+        stem: `${total}个小朋友排成一排，排在${name}前面的有${front}人，排在${name}后面的有几人？`,
+        options: choiceOpts(rng, back, [back + 1, back - 1, front, total - front]),
+        answer: String(back), answerText: `${back}人`,
+        explanation: `总人数减去前面的人，再减去${name}自己：${total}-${front}-1=${back}。`,
+        hint: '别忘了减去他自己。',
+      });
+    }
+    case 'moneyCompare': { // 剩钱比谁花得多
+      const left1 = ri(rng, 2, 8); let left2 = ri(rng, 2, 8);
+      if (left2 === left1) left2 += 1;
+      const more = left1 < left2 ? name : name2;
+      return rq(grade, 'g1-money', '比谁花的钱多', kind, {
+        type: 'choice',
+        stem: `${name}和${name2}有同样多的钱，买完东西后，${name}剩${left1}元，${name2}剩${left2}元，谁花掉的钱多？`,
+        options: shuffle(rng, [name, name2, '同样多']), answer: more,
+        answerText: `${more}花掉的钱多`,
+        explanation: `原来同样多，剩得越少，花掉的越多。${more}剩得少，所以花得多。`,
+        hint: '剩得少说明花得多。',
+      });
+    }
+    case 'positionPick': { // 位置上下左右
+      const fruits = ['🍎', '🍐', '🍇', '🍒', '🍓', '🍊', '🍋', '🍑', '🥝'];
+      const cells = shuffle(rng, fruits);
+      const center = 4;
+      const dir = pick(rng, [
+        { word: '左边', idx: 3 }, { word: '右边', idx: 5 },
+        { word: '上面', idx: 1 }, { word: '下面', idx: 7 },
+      ]);
+      const answer = cells[dir.idx];
+      const others = shuffle(rng, cells.filter((c) => c !== answer && c !== cells[center])).slice(0, 3);
+      return rq(grade, 'g1-shapes', '位置上下左右', kind, {
+        type: 'choice', visual: { kind: 'shelf', cells },
+        stem: `货架上，${cells[center]}的${dir.word}是什么水果？`,
+        options: shuffle(rng, [answer, ...others]), answer,
+        answerText: answer,
+        explanation: `先找到${cells[center]}，再看它的${dir.word}，是${answer}。`,
+        hint: '先找到中间的水果，再分清上下左右。',
+      });
+    }
+    case 'pictureEq': { // 看图列式 □○□=□
+      const [item, unit] = pick(rng, ITEMS);
+      const left = ri(rng, 5, 12); const right = ri(rng, 3, 9);
+      const add = rng() < 0.5;
+      if (add) {
+        return rq(grade, 'g1-add20', '看图列式', kind, {
+          type: 'equation', visual: { kind: 'groups', left, right, crossed: 0 },
+          stem: `左边有${left}${unit}${item}，右边有${right}${unit}，一共有多少${unit}？列算式算一算。`,
+          rows: [[numSlot(left), symSlot('+'), numSlot(right), { t: '=' }, numSlot(left + right)]],
+          answerText: `${left}+${right}=${left + right}`,
+          explanation: `把两边合起来：${left}+${right}=${left + right}。`,
+          hint: '一共是多少，用加法。',
+        });
+      }
+      const gone = ri(rng, 2, left - 2);
+      return rq(grade, 'g1-sub20', '看图列式', kind, {
+        type: 'equation', visual: { kind: 'groups', left, right: 0, crossed: gone },
+        stem: `一共有${left}${unit}${item}，拿走了${gone}${unit}，还剩多少${unit}？列算式算一算。`,
+        rows: [[numSlot(left), symSlot('-'), numSlot(gone), { t: '=' }, numSlot(left - gone)]],
+        answerText: `${left}-${gone}=${left - gone}`,
+        explanation: `从总数里去掉拿走的：${left}-${gone}=${left - gone}。`,
+        hint: '还剩多少，用减法。',
+      });
+    }
+    case 'wordOne': { // 解决问题一步
+      const [item, unit] = pick(rng, ITEMS);
+      const a = ri(rng, 8, grade === 1 ? 19 : 80); const b = ri(rng, 3, Math.min(9, a - 2));
+      return rq(grade, 'g1-sub20', '解决问题一步', kind, {
+        type: 'equation',
+        stem: `${name}有${a}${unit}${item}，送给${name2}${b}${unit}，${name}还剩多少${unit}？`,
+        rows: [[numSlot(a), symSlot('-'), numSlot(b), { t: '=' }, numSlot(a - b)]],
+        answerText: `${a}-${b}=${a - b}`,
+        explanation: `送出去的要减掉：${a}-${b}=${a - b}。`,
+        hint: '还剩多少，用减法。',
+      });
+    }
+    case 'wordTwo': { // 解决问题两步
+      const a = ri(rng, 6, 12); const b = ri(rng, 2, 5); const c = ri(rng, 2, 6);
+      const result = a - b + c;
+      return rq(grade, 'g1-add20', '解决问题两步', kind, {
+        type: 'equation',
+        stem: `原来有${a}人在打扫卫生，走了${b}人，又来了${c}人，现在一共有多少人？`,
+        rows: [[numSlot(a), symSlot('-'), numSlot(b), symSlot('+'), numSlot(c), { t: '=' }, numSlot(result)]],
+        answerText: `${a}-${b}+${c}=${result}`,
+        explanation: `先减去走的，再加上来的：${a}-${b}+${c}=${result}。`,
+        hint: '走了用减法，来了用加法。',
+      });
+    }
+    case 'wordReverse': { // 逆向一半一半压轴
+      const rest = ri(rng, 2, 5); const total = rest * 4;
+      const [item, unit] = pick(rng, [['包子', '个'], ['饺子', '个'], ['汤圆', '个'], ['饼干', '块']]);
+      return rq(grade, 'g1-add20', '逆向思考压轴', kind, {
+        type: 'equation',
+        stem: `奶奶买了一些${item}，${name}第一天吃了一半，第二天又吃了剩下的一半，这时还剩${rest}${unit}。奶奶一共买了多少${unit}${item}？`,
+        rows: [[numSlot(rest), symSlot('+'), numSlot(rest), symSlot('+'), numSlot(rest * 2), { t: '=' }, numSlot(total)]],
+        answerText: `${rest}+${rest}+${rest * 2}=${total}`,
+        explanation: `倒着想：还剩${rest}${unit}是第二天吃之前的一半，第二天吃之前有${rest * 2}${unit}；这又是原来的一半，原来有${total}${unit}。`,
+        hint: '从最后剩下的倒着往回想。',
+      });
+    }
+    default:
+      return realExamQuestion('chainCalc', rng, grade);
+  }
+}
+
 // ---------- 模拟试卷（真题型仿真） ----------
+// 真卷七大题结构（一年级上册期末卷版式）：口算/填符号/填空/选一选/作答/看图列式/解决问题
 export const EXAM_SECTIONS = {
   1: [
-    { name: '算一算', score: 16, type: 'fillNumber' },
-    { name: '填一填', score: 24, type: 'fillNumber' },
-    { name: '选一选', score: 15, type: 'choice' },
-    { name: '动手操作', score: 9, type: 'choice' },
-    { name: '看图列式', score: 12, type: 'equation' },
-    { name: '解决问题', score: 24, type: 'equation' },
+    { name: '一、口算', score: 24, kinds: ['chainCalc', 'oral'] },
+    { name: '二、填符号', score: 12, kinds: ['fillOpsDouble', 'fillSymbol'] },
+    { name: '三、填空', score: 14, kinds: ['placeValue', 'changeDiff', 'patternFill', 'shapeEq'] },
+    { name: '四、选一选', score: 10, kinds: ['queueProblem', 'moneyCompare', 'cylinderPick', 'cubeCount'] },
+    { name: '五、按要求作答', score: 4, kinds: ['positionPick', 'cylinderPick'] },
+    { name: '六、看图列式', score: 8, kinds: ['pictureEq'] },
+    { name: '七、解决问题', score: 28, kinds: ['wordOne', 'wordTwo', 'wordReverse'] },
   ],
   2: [
-    { name: '算一算', score: 16, type: 'fillNumber' },
-    { name: '填一填', score: 24, type: 'fillNumber' },
-    { name: '选一选', score: 15, type: 'choice' },
-    { name: '动手操作', score: 9, type: 'choice' },
-    { name: '看图列式', score: 12, type: 'equation' },
-    { name: '解决问题', score: 24, type: 'equation' },
+    { name: '一、口算', score: 24, kinds: ['chainCalc', 'oral'] },
+    { name: '二、填符号', score: 12, kinds: ['fillOpsDouble', 'fillSymbol'] },
+    { name: '三、填空', score: 14, kinds: ['placeValue', 'changeDiff', 'patternFill', 'shapeEq'] },
+    { name: '四、选一选', score: 10, kinds: ['queueProblem', 'moneyCompare', 'cubeCount'] },
+    { name: '五、按要求作答', score: 4, kinds: ['positionPick', 'cubeCount'] },
+    { name: '六、看图列式', score: 8, kinds: ['pictureEq', 'equation'] },
+    { name: '七、解决问题', score: 28, kinds: ['wordOne', 'wordTwo', 'wordReverse'] },
   ],
   3: [
-    { name: '填空题', score: 20, type: 'fillNumber' },
-    { name: '选择题', score: 13, type: 'choice' },
-    { name: '判断题', score: 10, type: 'judge' },
-    { name: '计算题', score: 23, type: 'fillNumber' },
-    { name: '作图与观察', score: 10, type: 'choice' },
-    { name: '解答题', score: 24, type: 'equation' },
+    { name: '一、口算', score: 24, kinds: ['chainCalc', 'oral'] },
+    { name: '二、填符号', score: 12, kinds: ['fillOpsDouble', 'fillSymbol'] },
+    { name: '三、填空', score: 14, kinds: ['placeValue', 'changeDiff', 'patternFill', 'shapeEq'] },
+    { name: '四、选一选', score: 10, kinds: ['queueProblem', 'moneyCompare', 'judge'] },
+    { name: '五、按要求作答', score: 4, kinds: ['positionPick', 'cubeCount'] },
+    { name: '六、看图列式', score: 8, kinds: ['pictureEq', 'equation'] },
+    { name: '七、解决问题', score: 28, kinds: ['wordOne', 'wordTwo', 'wordReverse'] },
   ],
 };
 const EXAM_DIST = {
-  quiz: { 1: [2, 2, 2, 1, 1, 2], 2: [2, 2, 2, 1, 1, 2], 3: [2, 1, 1, 2, 1, 3] },
-  formal: { 1: [4, 4, 3, 2, 3, 4], 2: [4, 4, 3, 2, 3, 4], 3: [4, 3, 2, 4, 2, 5] },
+  quiz: { 1: [2, 1, 2, 1, 1, 1, 2], 2: [2, 1, 2, 1, 1, 1, 2], 3: [2, 1, 2, 1, 1, 1, 2] },
+  formal: { 1: [4, 2, 3, 3, 2, 2, 4], 2: [4, 2, 3, 3, 2, 2, 4], 3: [4, 2, 3, 3, 2, 2, 4] },
 };
 
 function judgeQuestion(level, rng) {
@@ -1227,6 +1490,7 @@ function bonusQuestion(grade, rng) {
 }
 
 // scope: 'all' 或 levelId；mode: 'quiz'(10题) | 'formal'(20题)
+// 按真卷七大题结构组卷，题型模板随机换数字换情境，标注真题型仿真卷。
 export function makeExam({ grade = 1, scope = 'all', mode = 'quiz', rng = makeRng() } = {}) {
   const sections = EXAM_SECTIONS[grade];
   const dist = EXAM_DIST[mode][grade];
@@ -1235,28 +1499,34 @@ export function makeExam({ grade = 1, scope = 'all', mode = 'quiz', rng = makeRn
   sections.forEach((sec, si) => {
     for (let i = 0; i < dist[si]; i++) {
       const level = pool[(questions.length + si) % pool.length];
-      let type = sec.type;
-      // 填一填里混入填符号，动手操作混入填数，更接近真实卷
-      if (sec.name === '填一填' && i % 2 === 1) type = 'fillSymbol';
-      if (sec.name === '动手操作' && i % 2 === 1) type = 'fillNumber';
-      const q = type === 'judge' ? judgeQuestion(level, rng) : makeQuestion(level, i, rng, type);
+      const kind = sec.kinds[i % sec.kinds.length];
+      let q;
+      if (REAL_EXAM_KINDS.includes(kind)) q = realExamQuestion(kind, rng, grade);
+      else if (kind === 'judge') q = judgeQuestion(level, rng);
+      else if (kind === 'oral') {
+        q = makeQuestion(level, 1, rng, 'fillNumber');
+        q.knowledge = '真题型·口算';
+      } else {
+        q = makeQuestion(level, i, rng, kind);
+        q.knowledge = `真题型·${sec.name.replace(/^[一二三四五六七]、/, '')}`;
+      }
+      if (scope !== 'all') q.levelId = level.id;
       q.section = sec.name;
       q.score = Math.round((sec.score / dist[si]) * 10) / 10;
       questions.push(q);
     }
   });
-  // 分值微调到总分100
-  const sum = questions.reduce((s, q) => s + q.score, 0);
+  const sum = questions.reduce((s2, q) => s2 + q.score, 0);
   questions[questions.length - 1].score = Math.round((questions[questions.length - 1].score + (100 - sum)) * 10) / 10;
-  const bonus = bonusQuestion(grade, rng);
+  const bonus = grade === 1 ? realExamQuestion('wordReverse', rng, grade) : bonusQuestion(grade, rng);
   bonus.section = '附加题';
   bonus.score = 10;
   return {
     id: `exam-${Date.now().toString(36)}`,
     grade, scope, mode,
-    title: `${['', '一', '二', '三'][grade]}年级数学${mode === 'quiz' ? '小测' : '期末模拟卷'}`,
+    title: `${['', '一', '二', '三'][grade]}年级数学真题型仿真卷${mode === 'quiz' ? '（小测）' : ''}`,
     durationSec: mode === 'quiz' ? 10 * 60 : 25 * 60,
-    sections: sections.map((s) => ({ name: s.name, score: s.score })),
+    sections: sections.map((sec) => ({ name: sec.name, score: sec.score })),
     questions, bonus,
   };
 }

@@ -455,6 +455,68 @@ function truck(v) {
   </svg>`;
 }
 
+function solidsRow(v) {
+  const shapes = v.shapes || [];
+  let s = '';
+  shapes.forEach((key, i) => {
+    s += shapeSvg(key, i * 82 + 2, 8, 0.58);
+    s += `<text x="${i * 82 + 42}" y="112" text-anchor="middle" class="svg-num">${['①', '②', '③', '④', '⑤', '⑥'][i]}</text>`;
+  });
+  return `<svg viewBox="0 0 330 122" class="visual" role="img" aria-label="立体图形辨认">${s}</svg>`;
+}
+
+function cubes(v) {
+  const stacks = v.stacks || [];
+  const sorted = [...stacks].sort((a, b) => (a.y - b.y) || (a.x - b.x));
+  let s = '';
+  const cube = (cx, cy) => {
+    const w = 34; const h = 30; const dx = 13; const dy = -11;
+    return `<polygon points="${cx},${cy} ${cx + w},${cy} ${cx + w},${cy + h} ${cx},${cy + h}" fill="#a5d6a7" stroke="#2e7d32" stroke-width="1.8"/>
+      <polygon points="${cx + w},${cy} ${cx + w + dx},${cy + dy} ${cx + w + dx},${cy + h + dy} ${cx + w},${cy + h}" fill="#66bb6a" stroke="#2e7d32" stroke-width="1.8"/>
+      <polygon points="${cx},${cy} ${cx + dx},${cy + dy} ${cx + w + dx},${cy + dy} ${cx + w},${cy}" fill="#c8e6c9" stroke="#2e7d32" stroke-width="1.8"/>`;
+  };
+  sorted.forEach((st) => {
+    const baseX = 78 + st.x * 52 + st.y * 26;
+    const baseY = 96 - st.y * 22;
+    for (let i = 0; i < st.h; i++) s += cube(baseX, baseY - i * 30);
+  });
+  return `<svg viewBox="0 0 330 140" class="visual" role="img" aria-label="小正方体堆叠">${s}</svg>`;
+}
+
+function shelf(v) {
+  const cells = v.cells || [];
+  let s = `<rect x="90" y="8" width="150" height="126" rx="10" fill="#fff8e1" stroke="#8d6e63" stroke-width="3"/>`;
+  cells.forEach((c, i) => {
+    const x = 90 + (i % 3) * 50; const y = 8 + Math.floor(i / 3) * 42;
+    s += `<rect x="${x}" y="${y}" width="50" height="42" fill="none" stroke="#bcaaa4" stroke-width="1.6"/>
+      <text x="${x + 25}" y="${y + 31}" text-anchor="middle" font-size="26">${esc(c)}</text>`;
+  });
+  s += `<text x="165" y="148" text-anchor="middle" class="svg-label">水果货架</text>`;
+  return `<svg viewBox="0 0 330 156" class="visual" role="img" aria-label="水果货架位置图">${s}</svg>`;
+}
+
+function groups(v) {
+  const left = v.left || 0; const right = v.right || 0; const crossed = v.crossed || 0;
+  let s = '';
+  const drawGroup = (count, x0, cross) => {
+    let g = '';
+    for (let i = 0; i < count; i++) {
+      const cx = x0 + (i % 5) * 27; const cy = 42 + Math.floor(i / 5) * 34;
+      const isCross = i >= count - cross;
+      g += `<circle cx="${cx}" cy="${cy}" r="11" fill="${isCross ? '#cfd8dc' : '#ef5350'}" stroke="#b71c1c" stroke-width="1.6"/>`;
+      g += `<path d="M${cx} ${cy - 11} q3 -8 9 -8" fill="none" stroke="#43a047" stroke-width="2.4"/>`;
+      if (isCross) g += `<path d="M${cx - 8} ${cy - 8} L${cx + 8} ${cy + 8} M${cx + 8} ${cy - 8} L${cx - 8} ${cy + 8}" stroke="#37474f" stroke-width="2.4" stroke-linecap="round"/>`;
+    }
+    return g;
+  };
+  s += drawGroup(left, 42, crossed);
+  if (right) {
+    s += `<text x="188" y="66" text-anchor="middle" class="svg-plus">+</text>`;
+    s += drawGroup(right, 218, 0);
+  }
+  return `<svg viewBox="0 0 330 122" class="visual" role="img" aria-label="看图列式示意图">${s}</svg>`;
+}
+
 export function renderVisual(v) {
   if (!v || !v.kind) return '';
   switch (v.kind) {
@@ -479,6 +541,10 @@ export function renderVisual(v) {
     case 'calendar': return calendar(v);
     case 'road': return road(v);
     case 'truck': return truck(v);
+    case 'solids-row': return solidsRow(v);
+    case 'cubes': return cubes(v);
+    case 'shelf': return shelf(v);
+    case 'groups': return groups(v);
     default: return '';
   }
 }

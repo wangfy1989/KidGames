@@ -1,7 +1,7 @@
 // KidGames 题目引擎自测：node tests/run.mjs
 import {
   LEVELS, levelsOfGrade, makeRng, makeLevelQuestions, makeQuestion,
-  makeExam, makeSimilar, validateAnswer, slotAnswersOf, slotTypesOf, evalExpr,
+  makeExam, makeSimilar, realExamQuestion, REAL_EXAM_KINDS, EXAM_SECTIONS, validateAnswer, slotAnswersOf, slotTypesOf, evalExpr,
 } from '../js/questions.js';
 import { PINYIN, annotate } from '../js/pinyin.js';
 import { renderVisual } from '../js/visuals.js';
@@ -97,8 +97,9 @@ for (const grade of [1, 2, 3]) {
       check(`试卷 g${grade} ${mode} 总分100`, Math.abs(sum - 100) < 0.05, String(sum));
       check(`试卷 g${grade} ${mode} 附加题10分`, exam.bonus.score === 10);
       const sections = new Set(exam.questions.map((q) => q.section));
-      check(`试卷 g${grade} ${mode} 大题数`, sections.size === 6, [...sections].join('/'));
-      if (grade === 3) check('三年级含判断题', sections.has('判断题'));
+      check(`试卷 g${grade} ${mode} 七大题`, sections.size === 7, [...sections].join('/'));
+      check(`试卷 g${grade} ${mode} 真题型仿真标注`, exam.title.includes('真题型仿真卷'));
+      check(`试卷 g${grade} ${mode} 大题顺序`, [...sections].join('/') === EXAM_SECTIONS[grade].map((x) => x.name).join('/'));
       for (const q of [...exam.questions, exam.bonus]) {
         const user = q.type === 'choice' ? q.answer : slotAnswersOf(q);
         check(`试卷题答案通过 [${q.stem}]`, validateAnswer(q, user).ok);
@@ -111,6 +112,26 @@ for (const grade of [1, 2, 3]) {
   check(`试卷按知识点范围 g${grade}`,
     scoped.questions.every((q) => q.levelId === level.id || q.section === '附加题'));
 }
+
+// 5b. 真题型模板：每种题型多随机种子答案可校验、选项不重复、配图可渲染、不泄题
+for (const kind of REAL_EXAM_KINDS) {
+  for (let seed = 1; seed <= 40; seed++) {
+    const q = realExamQuestion(kind, makeRng(seed * 7919 + kind.length), 1);
+    const user = q.type === 'choice' ? q.answer : slotAnswersOf(q);
+    check(`真题型 ${kind} 答案通过`, validateAnswer(q, user).ok, q.stem);
+    check(`真题型 ${kind} 有讲解提示`, Boolean(q.explanation && q.hint && q.answerText));
+    if (q.type === 'choice') {
+      check(`真题型 ${kind} 选项不重复`, new Set(q.options).size === q.options.length);
+      check(`真题型 ${kind} 答案在选项中`, q.options.includes(q.answer));
+    }
+    if (q.visual) check(`真题型 ${kind} 配图可渲染`, renderVisual(q.visual).includes('<svg'));
+    // 泄题：题干不得直接写出完整答案文本（位置题水果与排队人数等由图/条件推导除外）
+    if (!['positionPick', 'queueProblem', 'moneyCompare', 'cylinderPick'].includes(kind)) {
+      check(`真题型 ${kind} 题干不泄答案`, !q.stem.includes(q.answerText), q.stem);
+    }
+  }
+}
+check('真题型模板数量>=13', REAL_EXAM_KINDS.length >= 13, String(REAL_EXAM_KINDS.length));
 
 // 6. 同类题与原题同知识点同题型
 {
@@ -228,7 +249,7 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
   ]) check(`样式 ${name}`, css.includes(needle), needle);
   check('引入 ZCOOL KuaiLe', html.includes('family=ZCOOL+KuaiLe'));
   const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
-  check('SW缓存版本已升级', /kidgames-v(10|[4-9])/.test(sw));
+  check('SW缓存版本已升级', /kidgames-v(11|10|[4-9])/.test(sw));
   check('SW不拦截跨域字体', sw.includes('origin !== self.location.origin'));
 }
 
@@ -270,7 +291,7 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
     ['减少动态降级', '@media (prefers-reduced-motion: reduce)'],
     ['静态✔完整显示', 'stroke-dashoffset: 0'],
   ]) check(`✔动画 ${name}`, css.includes(needle), needle);
-  check('SW缓存版本 v10', sw.includes("const CACHE = 'kidgames-v10'"));
+  check('SW缓存版本 v11', sw.includes("const CACHE = 'kidgames-v11'"));
   // 音效与版本
   for (const [name, needle] of [
     ['WebAudio合成', 'window.AudioContext || window.webkitAudioContext'],
@@ -279,7 +300,7 @@ check('evalExpr 小数', Math.abs(evalExpr('1.5+2.5') - 4) < 1e-9);
     ['答错温和低音', "playSound('wrong')"], ['按键轻响', "playSound('click')"],
     ['金币声', "playSound('coin')"], ['通关旋律', "playSound('levelup')"],
     ['音效开关按钮', 'data-action="toggle-sound"'],
-    ['版本号显示', "APP_VERSION = 'v10 · 2026-12-28'"],
+    ['版本号显示', "APP_VERSION = 'v11 · 2026-12-31'"],
     ['页脚版本号', 'class="app-version"'],
     ['SW更新自动刷新', 'controllerchange'],
     ['刷新防死循环', 'kidgames-sw-reloaded'],

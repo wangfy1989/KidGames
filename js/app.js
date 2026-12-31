@@ -41,7 +41,7 @@ let examSetup = { grade: 1, scope: 'all', mode: 'quiz' };
 let toastTimer = null;
 let openingChest = null; // 正在开箱动画的年级，防重复点击
 
-const APP_VERSION = 'v10 · 2026-12-28';
+const APP_VERSION = 'v11 · 2026-12-31';
 const py = (t) => annotate(t, state.settings.pinyin);
 const save = () => saveState(state);
 
@@ -883,6 +883,7 @@ function viewExamSetup() {
   return `${header()}
   <main class="page narrow">
     <h1 class="page-title">📝 ${py('模拟试卷')}</h1>
+    <p class="sub">真题型仿真卷：按真卷七大题（口算、填符号、填空、选一选、按要求作答、看图列式、解决问题）组卷，100分，题目换数字换情境。</p>
     <p class="sub">按苏教版真实期末卷的结构组卷（真题型仿真，换数字换情境）：满分100分＋附加题10分。</p>
     <section class="card">
       <h3>选择年级</h3>
@@ -1137,6 +1138,15 @@ function viewParent() {
       ${mastery.length === 0 ? '<p class="sub">还没有答题记录，先去闯一关吧。</p>' :
         mastery.map((m) => `
           <div class="bar-row"><span>${esc(m.name)}</span>
+            <div class="bar"><div style="width:${m.rate * 100}%" class="${m.rate < 0.6 ? 'weak' : ''}"></div></div>
+            <strong>${Math.round(m.rate * 100)}%（${m.right}/${m.total}）</strong></div>`).join('')}
+    </section>
+    <section class="card">
+      <h3>真题型掌握情况</h3>
+      ${mastery.filter((m) => m.name.startsWith('真题型·')).length === 0
+        ? '<p class="sub">还没有做过真题型仿真卷，先去模拟试卷做一套吧。</p>'
+        : mastery.filter((m) => m.name.startsWith('真题型·')).map((m) => `
+          <div class="bar-row"><span>${esc(m.name.replace('真题型·', ''))}</span>
             <div class="bar"><div style="width:${m.rate * 100}%" class="${m.rate < 0.6 ? 'weak' : ''}"></div></div>
             <strong>${Math.round(m.rate * 100)}%（${m.right}/${m.total}）</strong></div>`).join('')}
     </section>

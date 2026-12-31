@@ -1,5 +1,5 @@
 // KidGames Service Worker：缓存 app shell，支持离线打开。
-const CACHE = 'kidgames-v10';
+const CACHE = 'kidgames-v11';
 const ASSETS = [
   './',
   './index.html',
